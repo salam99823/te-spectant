@@ -1,0 +1,22 @@
+RoomConfig(
+    name: "Bathroom",
+    image_path: "images/bathroom.png",
+    translation: (0.0, 256.0),
+    walls: [
+        WallConfig(half_extents: (128.0, 8.0), position: (0.0, 480.0)),
+        WallConfig(half_extents: (128.0, 4.0), position: (0.0, -490.0)),
+        WallConfig(half_extents: (8.0, 128.0), position: (-480.0, 0.0)),
+        WallConfig(half_extents: (8.0, 128.0), position: (480.0, 0.0)),
+        WallConfig(half_extents: (50.0, 32.0), position: (-240.0, 320.0)),
+        WallConfig(half_extents: (20.0, 40.0), position: (320.0, 280.0)),
+        WallConfig(half_extents: (16.0, 24.0), position: (-400.0, -240.0)),
+    ],
+    triggers: [
+        TriggerConfig(
+            name: "DoorToCorridor1",
+            target_room_name: "Corridor1",
+            half_extents: (16.0, 8.0),
+            position: (-100.0, -470.0)
+        ),
+    ]
+)
