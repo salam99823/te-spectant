@@ -2,11 +2,11 @@
 
 use bevy::{
     image::{ImageLoaderSettings, ImageSampler},
-    input::common_conditions::input_just_pressed,
     prelude::*,
 };
+use leafwing_input_manager::common_conditions::action_just_pressed;
 
-use crate::{AppSystems, screens::Screen, theme::prelude::*};
+use crate::{AppSystems, GlobalAction, screens::Screen, theme::prelude::*};
 
 pub(super) fn plugin(app: &mut App) {
     // Spawn splash screen.
@@ -39,7 +39,7 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(
         Update,
         enter_title_screen
-            .run_if(input_just_pressed(KeyCode::Escape).and_then(in_state(Screen::Splash))),
+            .run_if(action_just_pressed(GlobalAction::Escape).and_then(in_state(Screen::Splash))),
     );
 }
 

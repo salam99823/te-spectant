@@ -176,7 +176,7 @@ fn spawn_camera(mut commands: Commands) {
 enum GlobalAction {
     Pause,
     Escape,
-    ToggleDebug,
+    ToggleDebugUI,
 }
 
 impl GlobalAction {
@@ -185,7 +185,7 @@ impl GlobalAction {
             .with(Self::Pause, KeyCode::Pause)
             .with(Self::Pause, KeyCode::KeyP)
             .with(Self::Escape, KeyCode::Escape)
-            .with(Self::ToggleDebug, KeyCode::Backquote)
+            .with(Self::ToggleDebugUI, KeyCode::Backquote)
     }
 }
 
