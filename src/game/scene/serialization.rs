@@ -3,20 +3,8 @@ use bevy::{
     prelude::*,
     reflect::TypePath,
 };
-use bevy_rapier2d::prelude::*;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-
-use crate::game::collision_groups::{PLAYER, WALL};
-
-#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
-#[reflect(Component)]
-#[require(
-    Name::new("Wall"),
-    CollisionGroups::new(WALL, PLAYER),
-    SolverGroups::new(WALL, PLAYER)
-)]
-pub struct Wall;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct WallConfig {
