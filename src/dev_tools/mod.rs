@@ -7,20 +7,20 @@ use leafwing_input_manager::common_conditions::action_just_pressed;
 
 use crate::{GlobalAction, screens::Screen};
 
+mod wall_editor;
+
 pub(super) fn plugin(app: &mut App) {
     app.add_plugins((
         RapierDebugRenderPlugin::default(),
         EguiPlugin::default(),
         WorldInspectorPlugin::new(),
+        wall_editor::plugin,
     ));
 
-    // Log `Screen` state transitions.
     app.add_systems(Update, log_transitions::<Screen>);
-
-    // Toggle the debug overlay for UI.
     app.add_systems(
         Update,
-        toggle_debug_ui.run_if(action_just_pressed(GlobalAction::ToggleDebug)),
+        toggle_debug_ui.run_if(action_just_pressed(GlobalAction::ToggleDebugUI)),
     );
 }
 
