@@ -11,8 +11,9 @@ use crate::{
     AppSystems, PausableSystems,
     asset_tracking::LoadResource,
     game::{
+        PIXEL_SCALE,
         animation::PlayerAnimation,
-        collision_groups::{ENEMY, PLAYER, SENSOR, WALL},
+        collision_groups::{ENEMY, PLAYER, TRIGGER, WALL},
         movement::{CameraTarget, MovementController},
     },
 };
@@ -39,16 +40,16 @@ fn add_sprite(mut world: DeferredWorld, hooks: HookContext) {
     let layout = TextureAtlasLayout::from_grid(UVec2::splat(32), 3, 4, None, None);
     let texture_atlas_layout = texture_atlas_layouts.add(layout);
 
-    world
-        .commands()
-        .entity(entity)
-        .insert(Sprite::from_atlas_image(
-            player_assets.sprite.clone(),
-            TextureAtlas {
-                layout: texture_atlas_layout,
-                index: 0,
-            },
-        ));
+    let mut sprite = Sprite::from_atlas_image(
+        player_assets.sprite.clone(),
+        TextureAtlas {
+            layout: texture_atlas_layout,
+            index: 0,
+        },
+    );
+    sprite.custom_size = Some(Vec2::splat(32.0 * PIXEL_SCALE));
+
+    world.commands().entity(entity).insert(sprite);
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect, FromTemplate)]
@@ -61,8 +62,8 @@ fn add_sprite(mut world: DeferredWorld, hooks: HookContext) {
     CameraTarget,
     MovementController,
     RigidBody::Dynamic,
-    CollisionGroups::new(PLAYER, WALL | ENEMY | SENSOR),
-    Collider::capsule_y(3.0, 9.0),
+    CollisionGroups::new(PLAYER, WALL | ENEMY | TRIGGER),
+    Collider::capsule_y(12.0, 36.0),
 )]
 #[component(on_add = add_sprite)]
 pub struct Player;

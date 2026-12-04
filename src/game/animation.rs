@@ -1,8 +1,4 @@
 //! Player sprite animation.
-//! This is based on multiple examples and may be very different for your game.
-//! - [Sprite flipping](https://github.com/bevyengine/bevy/blob/latest/examples/2d/sprite_flipping.rs)
-//! - [Sprite animation](https://github.com/bevyengine/bevy/blob/latest/examples/2d/sprite_animation.rs)
-//! - [Timers](https://github.com/bevyengine/bevy/blob/latest/examples/time/timers.rs)
 
 use bevy::prelude::*;
 use rand::prelude::*;
@@ -75,10 +71,10 @@ fn trigger_step_sound_effect(
         return;
     }
     for animation in &mut step_query {
-        if let PlayerAnimationState::Walking(_) = animation.state
-            && animation.changed()
-            && (animation.frame == 2 || animation.frame == 5)
-        {
+        let PlayerAnimationState::Walking(_) = animation.state else {
+            continue;
+        };
+        if animation.changed() && (animation.frame == 2 || animation.frame == 5) {
             let rng = &mut rand::rng();
             let random_step = player_assets.steps.choose(rng).unwrap().clone();
             commands.spawn(sound_effect(random_step));
@@ -145,11 +141,12 @@ impl PlayerAnimation {
 
     /// Update animation state if it changes.
     pub fn update_state(&mut self, state: PlayerAnimationState) {
-        if self.state != state {
-            match state {
-                PlayerAnimationState::Idling => *self = Self::idling(),
-                PlayerAnimationState::Walking(dir) => *self = Self::walking(dir),
-            }
+        if self.state == state {
+            return;
+        }
+        match state {
+            PlayerAnimationState::Idling => *self = Self::idling(),
+            PlayerAnimationState::Walking(dir) => *self = Self::walking(dir),
         }
         self.changed = true;
     }

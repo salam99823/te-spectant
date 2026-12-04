@@ -7,18 +7,17 @@ use bevy::prelude::*;
 
 mod animation;
 pub mod collision_groups;
-pub mod level;
 mod movement;
 pub mod player;
-pub mod scenes;
-pub mod transition;
+pub mod scene;
+
+const PIXEL_SCALE: f32 = 4.0;
 
 pub(super) fn plugin(app: &mut App) {
     app.add_plugins((
         animation::plugin,
-        level::plugin,
+        scene::plugin,
         movement::plugin,
         player::plugin,
-        transition::plugin,
     ));
 }
