@@ -14,9 +14,11 @@ use crate::{
         PIXEL_SCALE,
         animation::PlayerAnimation,
         collision_groups::{ENEMY, PLAYER, TRIGGER, WALL},
-        movement::{CameraTarget, MovementController},
+        movement::{CameraFollowTarget, MovementController},
     },
 };
+
+const PLAYER_SPRITE_SIZE: u32 = 32;
 
 pub(super) fn plugin(app: &mut App) {
     app.load_resource::<PlayerAssets>();
@@ -37,7 +39,7 @@ fn add_sprite(mut world: DeferredWorld, hooks: HookContext) {
     let player_assets = world.resource::<PlayerAssets>().clone();
     let mut texture_atlas_layouts = world.resource_mut::<Assets<TextureAtlasLayout>>();
 
-    let layout = TextureAtlasLayout::from_grid(UVec2::splat(32), 3, 4, None, None);
+    let layout = TextureAtlasLayout::from_grid(UVec2::splat(PLAYER_SPRITE_SIZE), 3, 4, None, None);
     let texture_atlas_layout = texture_atlas_layouts.add(layout);
 
     let mut sprite = Sprite::from_atlas_image(
@@ -47,7 +49,7 @@ fn add_sprite(mut world: DeferredWorld, hooks: HookContext) {
             index: 0,
         },
     );
-    sprite.custom_size = Some(Vec2::splat(32.0 * PIXEL_SCALE));
+    sprite.custom_size = Some(Vec2::splat(PLAYER_SPRITE_SIZE as f32 * PIXEL_SCALE));
 
     world.commands().entity(entity).insert(sprite);
 }
@@ -59,7 +61,7 @@ fn add_sprite(mut world: DeferredWorld, hooks: HookContext) {
     InputMap<PlayerAction> = PlayerAction::input_map(),
     Transform,
     PlayerAnimation,
-    CameraTarget,
+    CameraFollowTarget,
     MovementController,
     RigidBody::Dynamic,
     CollisionGroups::new(PLAYER, WALL | ENEMY | TRIGGER),

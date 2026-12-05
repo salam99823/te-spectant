@@ -7,6 +7,7 @@ use crate::{
         collision_groups::{PLAYER, TRIGGER},
         player::Player,
     },
+    screens::Screen,
 };
 
 pub(super) fn plugin(app: &mut App) {
@@ -14,7 +15,8 @@ pub(super) fn plugin(app: &mut App) {
         Update,
         handle_room_transitions
             .in_set(AppSystems::Update)
-            .in_set(PausableSystems),
+            .in_set(PausableSystems)
+            .run_if(in_state(Screen::Gameplay)),
     );
 }
 

@@ -23,6 +23,8 @@ pub mod hot_reload;
 pub mod serialization;
 pub mod transition;
 
+const ROOM_SPRITE_SIZE: u32 = 256;
+
 #[derive(Resource)]
 pub struct CurrentMansionLoad {
     pub mansion_handle: Handle<MansionConfig>,
@@ -40,6 +42,7 @@ pub struct CurrentMansionLoad {
     CollisionGroups::new(WALL, PLAYER),
     SolverGroups::new(WALL, PLAYER)
 )]
+#[component(immutable)]
 pub struct Wall;
 
 #[derive(Component, Debug, Clone, Copy, Default, Deref, DerefMut)]
@@ -49,11 +52,12 @@ pub struct RoomId(pub AssetId<RoomConfig>);
 
 #[derive(Component, Debug, Clone, Copy, Default)]
 #[require(
-    Name::new("Scene root"),
+    Name::new("Scene"),
     Transform,
     Visibility,
     DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
 )]
+#[component(immutable)]
 pub struct RootMarker;
 
 pub(super) fn plugin(app: &mut App) {
@@ -66,14 +70,10 @@ pub(super) fn plugin(app: &mut App) {
 
     app.add_systems(
         Update,
-        (
-            (load_mansion_handles, spawn_initial_rooms)
-                .run_if(resource_exists::<CurrentMansionLoad>),
-            update_room_sprite_size,
-        )
+        (load_mansion_handles, spawn_initial_rooms)
             .in_set(AppSystems::Update)
             .in_set(PausableSystems)
-            .run_if(in_state(Screen::Gameplay)),
+            .run_if(in_state(Screen::Gameplay).and_then(resource_exists::<CurrentMansionLoad>)),
     );
     app.add_systems(OnEnter(Screen::Gameplay), spawn_root);
 }
@@ -149,12 +149,14 @@ fn spawn_room(
     config: &RoomConfig,
     image_handle: Handle<Image>,
 ) {
+    let mut sprite = Sprite::from_image(image_handle);
+    sprite.custom_size = Some(Vec2::splat(ROOM_SPRITE_SIZE as f32) * PIXEL_SCALE);
     parent
         .spawn((
             Name::new(config.name.clone()),
             RoomId(id),
             Transform::from_translation(config.translation.extend(0.0)),
-            Sprite::from_image(image_handle),
+            sprite,
         ))
         .with_children(|room| {
             spawn_walls(room, &config.walls);
@@ -181,20 +183,5 @@ fn spawn_triggers(parent: &mut ChildSpawnerCommands, triggers: &[TriggerConfig])
             TransitionTrigger(Entity::PLACEHOLDER),
             UnresolvedTargetMarker(trigger.target_room_name.clone()),
         ));
-    }
-}
-
-fn update_room_sprite_size(
-    images: Res<Assets<Image>>,
-    mut rooms_query: Query<&mut Sprite, With<RoomId>>,
-) {
-    for mut sprite in &mut rooms_query {
-        if sprite.custom_size.is_some() {
-            continue;
-        }
-        let Some(image) = images.get(&sprite.image) else {
-            continue;
-        };
-        sprite.custom_size = Some(image.size().as_vec2() * PIXEL_SCALE);
     }
 }

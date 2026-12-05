@@ -72,12 +72,12 @@ fn apply_movement(
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect)]
 #[reflect(Component)]
-pub struct CameraTarget;
+pub struct CameraFollowTarget;
 
 pub fn camera_follow_system(
     time: Res<Time>,
-    target_transform: Query<&GlobalTransform, With<CameraTarget>>,
-    mut camera_query: Query<&mut Transform, (With<MainCamera>, Without<CameraTarget>)>,
+    target_transform: Query<&GlobalTransform, With<CameraFollowTarget>>,
+    mut camera_query: Query<&mut Transform, (With<MainCamera>, Without<CameraFollowTarget>)>,
 ) {
     if let (Ok(target), Ok(mut camera_transform)) = (
         target_transform.single().map(|t| t.translation().xy()),
