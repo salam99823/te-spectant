@@ -3,7 +3,7 @@ use bevy_inspector_egui::bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui}
 use bevy_rapier2d::prelude::*;
 
 use crate::{
-    PausableSystems,
+    MainCamera, PausableSystems,
     dev_tools::scene_editor::{
         EditorMode, EditorState, NoclipState, drag_selected, draw_checkbox_controls,
         draw_cuboid_transform_inspector, draw_selection_gizmo, draw_status_footer, nudge_selected,
@@ -47,7 +47,6 @@ pub(super) fn plugin(app: &mut App) {
     );
 }
 
-/// Automatically marks both triggers and trigger targets so one unified pick/drag/nudge pipeline handles both.
 fn tag_trigger_editor_entities(
     mut commands: Commands,
     untagged_q: Query<
@@ -72,7 +71,6 @@ fn draw_trigger_and_target_gizmos(
     >,
     targets_q: Query<(Entity, &GlobalTransform), With<TransitionTriggerTarget>>,
 ) {
-    // Draw all targets as cyan circles + crosshairs
     for (entity, target_gt) in &targets_q {
         let pos = target_gt.translation().xy();
         let is_selected = state.selected == Some(entity);
@@ -95,7 +93,6 @@ fn draw_trigger_and_target_gizmos(
         );
     }
 
-    // Draw all triggers + link lines to their resolved target points
     for (entity, trigger, trigger_gt, collider) in &triggers_q {
         let trigger_pos = trigger_gt.translation().xy();
 
@@ -125,6 +122,7 @@ fn trigger_editor_ui(
     mut contexts: EguiContexts,
     mut state: ResMut<EditorState>,
     mut noclip: ResMut<NoclipState>,
+    camera_q: Single<&GlobalTransform, With<MainCamera>>,
     mut triggers_q: Query<
         (
             &mut Name,
@@ -140,7 +138,7 @@ fn trigger_editor_ui(
         (With<TransitionTriggerTarget>, Without<TransitionTrigger>),
     >,
     rooms_q: Query<
-        (Entity, &Name),
+        (Entity, &Name, &GlobalTransform),
         (
             With<RoomId>,
             Without<TransitionTrigger>,
@@ -150,46 +148,72 @@ fn trigger_editor_ui(
     mut commands: Commands,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
-    let room_list: Vec<(Entity, String)> = rooms_q
+    let cam_pos = camera_q.translation().xy();
+
+    let mut room_list: Vec<(Entity, String)> = rooms_q
         .iter()
-        .map(|(e, n)| (e, n.as_str().to_string()))
+        .map(|(e, n, _)| (e, n.as_str().to_string()))
         .collect();
-    let target_names: Vec<String> = targets_q
+    room_list.sort_by(|a, b| a.1.cmp(&b.1));
+
+    let active_room = rooms_q
         .iter()
-        .map(|(n, _, _)| n.as_str().to_string())
+        .min_by_key(|(_, _, gt)| gt.translation().xy().distance_squared(cam_pos) as i64)
+        .map(|(e, n, _)| (e, n.as_str().to_string()))
+        .or_else(|| room_list.first().cloned());
+
+    let mut target_entries: Vec<(String, String)> = targets_q
+        .iter()
+        .map(|(t_name, _, child_of)| {
+            let owner_name = room_list
+                .iter()
+                .find(|(e, _)| *e == child_of.parent())
+                .map(|(_, n)| n.clone())
+                .unwrap_or_default();
+            (t_name.as_str().to_string(), owner_name)
+        })
         .collect();
+    target_entries.sort_by(|a, b| a.0.cmp(&b.0));
 
     egui::Window::new("Trigger & Target Editor (F3)").show(ctx, |ui| {
         draw_checkbox_controls(ui, &mut state, &mut noclip);
 
         ui.horizontal(|ui| {
             if ui.button("+ New Trigger").clicked()
-                && let Some((first_room, _)) = room_list.first()
+                && let Some((spawn_room, _)) = &active_room
             {
-                let default_target = target_names.first().cloned().unwrap_or_default();
+                let (default_target, dest_room) = target_entries
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| (String::new(), "Room".to_string()));
+                let trigger_name = if dest_room.is_empty() {
+                    "DoorToRoom".to_string()
+                } else {
+                    format!("DoorTo{dest_room}")
+                };
                 let entity = commands
                     .spawn((
-                        Name::new("NewTrigger"),
+                        Name::new(trigger_name),
                         Transform::default(),
                         Collider::cuboid(32.0, 32.0),
                         TransitionTrigger(Entity::PLACEHOLDER),
                         TriggerTargetName(default_target.clone()),
                         UnresolvedTargetMarker(default_target),
-                        ChildOf(*first_room),
+                        ChildOf(*spawn_room),
                     ))
                     .id();
                 state.selected = Some(entity);
             }
 
             if ui.button("+ New Target").clicked()
-                && let Some((first_room, first_room_name)) = room_list.first()
+                && let Some((spawn_room, spawn_room_name)) = &active_room
             {
                 let entity = commands
                     .spawn((
-                        Name::new(format!("{first_room_name}_Spawn")),
+                        Name::new(format!("{spawn_room_name}From")),
                         TransitionTriggerTarget,
                         Transform::default(),
-                        ChildOf(*first_room),
+                        ChildOf(*spawn_room),
                     ))
                     .id();
                 state.selected = Some(entity);
@@ -219,7 +243,7 @@ fn trigger_editor_ui(
                 egui::ComboBox::from_label("Target Point")
                     .selected_text(&target_name.0)
                     .show_ui(ui, |ui| {
-                        for t_name in &target_names {
+                        for (t_name, _) in &target_entries {
                             if ui
                                 .selectable_value(&mut target_name.0, t_name.clone(), t_name)
                                 .changed()
@@ -232,6 +256,23 @@ fn trigger_editor_ui(
                     commands
                         .entity(selected)
                         .insert(UnresolvedTargetMarker(target_name.0.clone()));
+                }
+
+                if let Some((_, dest_room)) =
+                    target_entries.iter().find(|(t, _)| *t == target_name.0)
+                    && !dest_room.is_empty()
+                {
+                    ui.horizontal(|ui| {
+                        ui.label("Auto-Name:");
+                        let door_preset = format!("DoorTo{dest_room}");
+                        if ui.button(&door_preset).clicked() {
+                            *name = Name::new(door_preset);
+                        }
+                        let ladder_preset = format!("LadderTo{dest_room}");
+                        if ui.button(&ladder_preset).clicked() {
+                            *name = Name::new(ladder_preset);
+                        }
+                    });
                 }
 
                 draw_cuboid_transform_inspector(
@@ -247,7 +288,12 @@ fn trigger_editor_ui(
             } else if let Ok((mut name, mut transform, child_of)) = targets_q.get_mut(selected) {
                 has_selection = true;
                 ui.strong("Selected: TransitionTriggerTarget");
-
+                let current_room = child_of.parent();
+                let room_name = room_list
+                    .iter()
+                    .find(|(e, _)| *e == current_room)
+                    .map(|(_, n)| n.as_str())
+                    .unwrap_or("Room");
                 let old_name = name.as_str().to_string();
                 let mut name_str = old_name.clone();
                 ui.horizontal(|ui| {
@@ -261,13 +307,24 @@ fn trigger_editor_ui(
                         }
                     }
                 });
-
-                let current_room = child_of.parent();
-                let room_name = room_list
-                    .iter()
-                    .find(|(e, _)| *e == current_room)
-                    .map(|(_, n)| n.as_str())
-                    .unwrap_or("Unknown");
+                egui::ComboBox::from_label("Auto-Name From")
+                    .selected_text("Pick source room...")
+                    .show_ui(ui, |ui| {
+                        for (r_entity, src_name) in &room_list {
+                            if *r_entity == current_room {
+                                continue;
+                            }
+                            let generated = format!("{room_name}From{src_name}");
+                            if ui.selectable_label(false, &generated).clicked() {
+                                *name = Name::new(generated.clone());
+                                for (_, _, _, mut trig_target, _) in &mut triggers_q {
+                                    if trig_target.0 == old_name {
+                                        trig_target.0 = generated.clone();
+                                    }
+                                }
+                            }
+                        }
+                    });
                 egui::ComboBox::from_label("Owning Room")
                     .selected_text(room_name)
                     .show_ui(ui, |ui| {
@@ -281,7 +338,6 @@ fn trigger_editor_ui(
                             }
                         }
                     });
-
                 ui.horizontal(|ui| {
                     ui.label("Pos X:");
                     ui.add(egui::DragValue::new(&mut transform.translation.x).speed(1.0));
