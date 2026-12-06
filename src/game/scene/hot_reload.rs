@@ -11,7 +11,7 @@ use crate::{
             serialization::{
                 MansionConfig, RoomConfig, TriggerConfig, TriggerTargetConfig, WallConfig,
             },
-            transition::{TransitionTrigger, TransitionTriggerTarget},
+            transition::{TransitionTrigger, TransitionTriggerTarget, TriggerTargetName},
         },
     },
 };
@@ -28,8 +28,8 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(
         Update,
         (
-            update_room_geometry,
-            resolve_trigger_relationships,
+            update_room_geometry.run_if(any_with_component::<UpdateRoomGeometryMarker>),
+            resolve_trigger_relationships.run_if(any_with_component::<UnresolvedTargetMarker>),
             handle_hot_reload,
         )
             .chain()
@@ -146,6 +146,7 @@ fn sync_triggers(
         if let Some(&entity) = existing.get(i) {
             commands.entity(entity).insert_if_neq(transform).insert((
                 Name::new(cfg.name.clone()),
+                TriggerTargetName(cfg.target_name.clone()),
                 UnresolvedTargetMarker(cfg.target_name.clone()),
                 collider,
             ));
@@ -154,6 +155,7 @@ fn sync_triggers(
                 parent.spawn((
                     Name::new(cfg.name.clone()),
                     TransitionTrigger(Entity::PLACEHOLDER),
+                    TriggerTargetName(cfg.target_name.clone()),
                     UnresolvedTargetMarker(cfg.target_name.clone()),
                     collider,
                     transform,

@@ -10,7 +10,7 @@ pub mod scene;
 
 const PIXEL_SCALE: f32 = 4.0;
 
-/// Runs if current screen state is Gameplay and EGUI don't want any input
+/// Runs if current screen state is Gameplay
 #[derive(SystemSet, Copy, Clone, Eq, PartialEq, Hash, Debug)]
 pub struct GameSystems;
 

@@ -1,16 +1,23 @@
 use bevy::prelude::*;
 use bevy_rapier2d::prelude::*;
 
-use crate::{AppSystems, MainCamera, PausableSystems};
+use crate::{AppSystems, MainCamera, PausableSystems, game::GameSystems, screens::Screen};
 
 pub(super) fn plugin(app: &mut App) {
+    app.add_systems(OnEnter(Screen::Gameplay), reset_camera_position);
     app.add_systems(
         Update,
         (apply_movement, camera_follow_system)
             .chain()
             .in_set(AppSystems::Update)
-            .in_set(PausableSystems),
+            .in_set(PausableSystems)
+            .in_set(GameSystems),
     );
+}
+
+fn reset_camera_position(mut camera: Single<&mut Transform, With<MainCamera>>) {
+    camera.translation.x = 0.0;
+    camera.translation.y = 0.0;
 }
 
 /// These are the movement parameters for our character controller.
