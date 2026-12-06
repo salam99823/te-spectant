@@ -10,16 +10,20 @@ use crate::{
     game::{
         GameSystems,
         collision_groups::{ENEMY, TRIGGER, WALL},
+        ghost::Ghost,
         player::Player,
         scene::{
             RoomId, Wall,
-            serialization::{RoomConfig, TriggerConfig, TriggerTargetConfig, WallConfig},
+            serialization::{
+                GhostSpawnerConfig, RoomConfig, TriggerConfig, TriggerTargetConfig, WallConfig,
+            },
             transition::{TransitionTrigger, TransitionTriggerTarget, TriggerTargetName},
         },
     },
     screens::Screen,
 };
 
+mod ghost_editor;
 mod trigger_editor;
 mod wall_editor;
 
@@ -74,14 +78,14 @@ pub enum EditorMode {
     None,
     Wall,
     Trigger,
-    Spawner,
+    Ghost,
 }
 
 #[derive(Actionlike, PartialEq, Eq, Clone, Copy, Hash, Debug, Reflect)]
 pub enum EditorAction {
     SwitchWallEditor,
     SwitchTriggerEditor,
-    SwitchSpawnerEditor,
+    SwitchGhostEditor,
 
     SelectOrDrag,
     NudgeUp,
@@ -101,7 +105,7 @@ impl EditorAction {
         InputMap::default()
             .with(Self::SwitchWallEditor, KeyCode::F2)
             .with(Self::SwitchTriggerEditor, KeyCode::F3)
-            .with(Self::SwitchSpawnerEditor, KeyCode::F4)
+            .with(Self::SwitchGhostEditor, KeyCode::F4)
             .with(Self::ToggleNoclip, KeyCode::F5)
             .with(Self::SelectOrDrag, MouseButton::Left)
             .with(Self::NudgeUp, KeyCode::ArrowUp)
@@ -130,6 +134,7 @@ pub(super) fn plugin(app: &mut App) {
             InputManagerPlugin::<EditorAction>::default(),
             trigger_editor::plugin,
             wall_editor::plugin,
+            ghost_editor::plugin,
         ))
         .add_systems(Startup, |mut commands: Commands| {
             commands.spawn(EditorAction::input_map());
@@ -141,8 +146,8 @@ pub(super) fn plugin(app: &mut App) {
                     .run_if(action_just_pressed(EditorAction::SwitchWallEditor)),
                 toggle_mode(EditorMode::Trigger)
                     .run_if(action_just_pressed(EditorAction::SwitchTriggerEditor)),
-                toggle_mode(EditorMode::Spawner)
-                    .run_if(action_just_pressed(EditorAction::SwitchSpawnerEditor)),
+                toggle_mode(EditorMode::Ghost)
+                    .run_if(action_just_pressed(EditorAction::SwitchGhostEditor)),
                 toggle_noclip.run_if(action_just_pressed(EditorAction::ToggleNoclip)),
                 apply_noclip.run_if(
                     resource_changed::<NoclipState>.or_else(any_match_filter::<Added<Player>>),
@@ -160,7 +165,7 @@ pub(super) fn plugin(app: &mut App) {
         )
         .add_systems(OnExit(EditorMode::Wall), reset_state)
         .add_systems(OnExit(EditorMode::Trigger), reset_state)
-        .add_systems(OnExit(EditorMode::Spawner), reset_state)
+        .add_systems(OnExit(EditorMode::Ghost), reset_state)
         .add_systems(
             OnEnter(Screen::Gameplay),
             |mut action: Single<&mut ActionState<EditorAction>>| {
@@ -450,8 +455,9 @@ fn save_rooms_to_ron(
     mut state: ResMut<EditorState>,
     rooms_q: Query<(&RoomId, &Children)>,
     walls_q: Query<(&Transform, &Collider), With<Wall>>,
-    targets_q: Query<(&Name, &Transform), With<TransitionTriggerTarget>>,
     triggers_q: Query<(&Name, &Transform, &Collider, &TriggerTargetName), With<TransitionTrigger>>,
+    targets_q: Query<(&Name, &Transform), With<TransitionTriggerTarget>>,
+    ghosts_q: Query<(&Transform, &Ghost)>,
     mut room_assets: ResMut<Assets<RoomConfig>>,
     asset_server: Res<AssetServer>,
 ) {
@@ -503,6 +509,14 @@ fn save_rooms_to_ron(
             .map(|(name, transform)| TriggerTargetConfig {
                 name: name.as_str().to_string(),
                 position: transform.translation.xy().round(),
+            })
+            .collect();
+        config.ghost_spawners = children
+            .iter()
+            .filter_map(|child| ghosts_q.get(child).ok())
+            .map(|(transform, ghost)| GhostSpawnerConfig {
+                position: transform.translation.xy().round(),
+                waypoints: ghost.waypoints.iter().map(|wp| wp.round()).collect(),
             })
             .collect();
         let Ok(serialized) = ron::ser::to_string_pretty(config.into_inner(), pretty.clone()) else {
