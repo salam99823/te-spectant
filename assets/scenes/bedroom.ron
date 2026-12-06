@@ -1,18 +1,60 @@
-RoomConfig(
+(
     name: "Bedroom",
     image_path: "images/bedroom.png",
-    translation: (256.0, 512.0),
+    translation: (
+        -1024.0,
+        2048.0,
+    ),
     walls: [
-        WallConfig(half_extents: (128.0, 8.0), position: (0.0, 480.0)),
-        WallConfig(half_extents: (128.0, 8.0), position: (0.0, -480.0)),
-        WallConfig(half_extents: (8.0, 128.0), position: (480.0, 0.0)),
-        WallConfig(half_extents: (8.0, 128.0), position: (-480.0, 0.0)),
-        WallConfig(half_extents: (20.0, 36.0), position: (-360.0, 240.0)),
-        WallConfig(half_extents: (16.0, 16.0), position: (-128.0, 320.0)),
-        WallConfig(half_extents: (40.0, 16.0), position: (240.0, 400.0)),
-        WallConfig(half_extents: (24.0, 64.0), position: (320.0, -80.0)),
+        (
+            half_extents: (512.0, 80.0),
+            position: (0.0, 430.0),
+        ),
+        (
+            half_extents: (512.0, 32.0),
+            position: (0.0, -485.0),
+        ),
+        (
+            half_extents: (60.0, 512.0),
+            position: (430.0, 0.0),
+        ),
+        (
+            half_extents: (60.0, 512.0),
+            position: (-430.0, 0.0),
+        ),
+        (
+            half_extents: (200.0, 60.0),
+            position: (-170.0, -450.0),
+        ),
+        (
+            half_extents: (50.0, 60.0),
+            position: (220.0, 290.0),
+        ),
+        (
+            half_extents: (200.0, 100.0),
+            position: (-160.0, 250.0),
+        ),
+        (
+            half_extents: (150.0, 50.0),
+            position: (235.0, 350.0),
+        ),
+        (
+            half_extents: (50.0, 60.0),
+            position: (-330.0, -35.0),
+        ),
     ],
     triggers: [
-        TriggerConfig(name: "DoorToCorridor2", target_room_name: "Corridor2", half_extents: (12.0, 16.0), position: (-120.0, -90.0)),
-    ]
+        (
+            name: "DoorToCorridor2",
+            target_name: "from Bedroom to Corridor2",
+            half_extents: (30.0, 50.0),
+            position: (380.0, -380.0),
+        ),
+    ],
+    trigger_targets: [
+        (
+            name: "Bedroom_Spawn",
+            position: (280.0, -385.0),
+        ),
+    ],
 )

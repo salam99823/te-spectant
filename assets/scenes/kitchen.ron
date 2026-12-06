@@ -1,17 +1,56 @@
-RoomConfig(
+(
     name: "Kitchen",
     image_path: "images/kitchen.png",
-    translation: (-256.0, 0.0),
+    translation: (
+        -1024.0,
+        0.0,
+    ),
     walls: [
-        WallConfig(half_extents: (128.0, 8.0), position: (0.0, 480.0)),
-        WallConfig(half_extents: (128.0, 8.0), position: (0.0, -480.0)),
-        WallConfig(half_extents: (8.0, 128.0), position: (-480.0, 0.0)),
-        WallConfig(half_extents: (8.0, 128.0), position: (480.0, 0.0)),
-        WallConfig(half_extents: (64.0, 16.0), position: (-200.0, 400.0)),
-        WallConfig(half_extents: (16.0, 64.0), position: (-400.0, 80.0)),
-        WallConfig(half_extents: (40.0, 40.0), position: (280.0, -80.0)),
+        (
+            half_extents: (600.0, 40.0),
+            position: (85.0, -530.0),
+        ),
+        (
+            half_extents: (280.0, 40.0),
+            position: (230.0, 470.0),
+        ),
+        (
+            half_extents: (45.0, 512.0),
+            position: (-465.0, -5.0),
+        ),
+        (
+            half_extents: (32.0, 512.0),
+            position: (545.0, 0.0),
+        ),
+        (
+            half_extents: (256.0, 50.0),
+            position: (-255.0, 460.0),
+        ),
+        (
+            half_extents: (64.0, 256.0),
+            position: (-370.0, 15.0),
+        ),
+        (
+            half_extents: (40.0, 120.0),
+            position: (170.0, -20.0),
+        ),
+        (
+            half_extents: (150.0, 160.0),
+            position: (360.0, -55.0),
+        ),
     ],
     triggers: [
-        TriggerConfig(name: "DoorToCorridor1", target_room_name: "Corridor1", half_extents: (8.0, 16.0), position: (120.0, -60.0)),
-    ]
+        (
+            name: "DoorToCorridor1",
+            target_name: "Corridor1_Spawn_from_kitchen",
+            half_extents: (32.0, 64.0),
+            position: (515.0, -310.0),
+        ),
+    ],
+    trigger_targets: [
+        (
+            name: "Kitchen_Spawn",
+            position: (410.0, -330.0),
+        ),
+    ],
 )

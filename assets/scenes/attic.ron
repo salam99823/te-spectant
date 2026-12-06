@@ -1,14 +1,52 @@
-RoomConfig(
+(
     name: "Attic",
     image_path: "images/attic.png",
-    translation: (0.0, 768.0),
+    translation: (
+        0.0,
+        3072.0,
+    ),
     walls: [
-        WallConfig(half_extents: (128.0, 8.0), position: (0.0, -480.0)),
-        WallConfig(half_extents: (16.0, 32.0), position: (-192.0, 0.0)),
-        WallConfig(half_extents: (24.0, 24.0), position: (144.0, 80.0)),
-        WallConfig(half_extents: (24.0, 24.0), position: (320.0, -360.0)),
+        (
+            half_extents: (512.0, 32.0),
+            position: (0.0, -480.0),
+        ),
+        (
+            half_extents: (30.0, 512.0),
+            position: (-480.0, 0.0),
+        ),
+        (
+            half_extents: (90.0, 60.0),
+            position: (165.0, 65.0),
+        ),
+        (
+            half_extents: (100.0, 60.0),
+            position: (-325.0, 45.0),
+        ),
+        (
+            half_extents: (512.0, 70.0),
+            position: (0.0, 170.0),
+        ),
+        (
+            half_extents: (30.0, 512.0),
+            position: (480.0, 0.0),
+        ),
+        (
+            half_extents: (40.0, 10.0),
+            position: (345.0, -110.0),
+        ),
     ],
     triggers: [
-        TriggerConfig(name: "LadderDown", target_room_name: "Corridor2", half_extents: (16.0, 16.0), position: (0.0, -100.0)),
-    ]
+        (
+            name: "LadderDown",
+            target_name: "from Attic to Corridor2",
+            half_extents: (80.0, 50.0),
+            position: (305.0, -425.0),
+        ),
+    ],
+    trigger_targets: [
+        (
+            name: "Attic_Spawn",
+            position: (295.0, -250.0),
+        ),
+    ],
 )
