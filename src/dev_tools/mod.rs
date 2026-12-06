@@ -7,14 +7,14 @@ use leafwing_input_manager::common_conditions::action_just_pressed;
 
 use crate::{GlobalAction, screens::Screen};
 
-mod wall_editor;
+pub mod scene_editor;
 
 pub(super) fn plugin(app: &mut App) {
     app.add_plugins((
         RapierDebugRenderPlugin::default(),
         EguiPlugin::default(),
         WorldInspectorPlugin::new(),
-        wall_editor::plugin,
+        scene_editor::plugin,
     ));
 
     app.add_systems(Update, log_transitions::<Screen>);
