@@ -26,6 +26,13 @@ pub struct TriggerConfig {
     pub position: Vec2,
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct GhostSpawnerConfig {
+    pub position: Vec2,
+    #[serde(default)]
+    pub waypoints: Vec<Vec2>,
+}
+
 #[derive(Asset, TypePath, Serialize, Deserialize, Clone, Debug)]
 pub struct RoomConfig {
     pub name: String,
@@ -33,8 +40,9 @@ pub struct RoomConfig {
     pub translation: Vec2,
     pub walls: Vec<WallConfig>,
     pub triggers: Vec<TriggerConfig>,
-    #[serde(default)]
     pub trigger_targets: Vec<TriggerTargetConfig>,
+    #[serde(default)]
+    pub ghost_spawners: Vec<GhostSpawnerConfig>,
 }
 
 #[derive(Asset, TypePath, Serialize, Deserialize, Clone, Debug)]

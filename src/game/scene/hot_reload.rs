@@ -5,11 +5,13 @@ use crate::{
     AppSystems, PausableSystems,
     game::{
         GameSystems,
+        ghost::Ghost,
         player::Player,
         scene::{
             CurrentMansionLoad, RoomId, RootMarker, Wall,
             serialization::{
-                MansionConfig, RoomConfig, TriggerConfig, TriggerTargetConfig, WallConfig,
+                GhostSpawnerConfig, MansionConfig, RoomConfig, TriggerConfig, TriggerTargetConfig,
+                WallConfig,
             },
             transition::{TransitionTrigger, TransitionTriggerTarget, TriggerTargetName},
         },
@@ -47,6 +49,7 @@ fn update_room_geometry(
     wall_query: Query<(), With<Wall>>,
     trigger_query: Query<(), With<TransitionTrigger>>,
     target_query: Query<(), With<TransitionTriggerTarget>>,
+    ghost_query: Query<(), With<Ghost>>,
 ) {
     for (entity, &id) in update_rooms {
         let Some(config) = room_assets.get(*id) else {
@@ -78,6 +81,13 @@ fn update_room_geometry(
             &config.trigger_targets,
             &children_query,
             target_query,
+        );
+        sync_ghosts(
+            &mut commands,
+            entity,
+            &config.ghost_spawners,
+            &children_query,
+            ghost_query,
         );
     }
 }
@@ -193,6 +203,40 @@ fn sync_trigger_targets(
                     TransitionTriggerTarget,
                     transform,
                 ));
+            });
+        }
+    }
+}
+
+fn sync_ghosts(
+    commands: &mut Commands,
+    container: Entity,
+    spawner_configs: &[GhostSpawnerConfig],
+    children_query: &Query<&Children>,
+    ghost_query: Query<(), With<Ghost>>,
+) {
+    let Ok(existing) = collect_matching_children(container, children_query, ghost_query) else {
+        return;
+    };
+    for &extra in existing.iter().skip(spawner_configs.len()) {
+        commands.entity(extra).despawn();
+    }
+
+    for (i, cfg) in spawner_configs.iter().enumerate() {
+        let transform = Transform::from_translation(cfg.position.extend(1.0));
+        let mut waypoints = cfg.waypoints.clone();
+        if waypoints.is_empty() {
+            waypoints.push(cfg.position);
+        }
+
+        if let Some(&entity) = existing.get(i) {
+            commands
+                .entity(entity)
+                .insert(transform)
+                .insert(Ghost::with_waypoints(cfg.position, waypoints));
+        } else {
+            commands.entity(container).with_children(|parent| {
+                parent.spawn((Ghost::with_waypoints(cfg.position, waypoints), transform));
             });
         }
     }

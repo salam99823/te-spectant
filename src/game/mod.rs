@@ -5,7 +5,7 @@ use crate::screens::Screen;
 mod animation;
 pub mod collision_groups;
 pub mod ghost;
-mod movement;
+pub mod movement;
 pub mod player;
 pub mod scene;
 

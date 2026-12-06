@@ -6,12 +6,13 @@ use crate::{
     game::{
         GameSystems, PIXEL_SCALE,
         collision_groups::{PLAYER, WALL},
+        ghost::Ghost,
         player::Player,
         scene::{
             hot_reload::UnresolvedTargetMarker,
             serialization::{
-                MansionConfig, MansionRonLoader, RoomConfig, RoomRonLoader, TriggerConfig,
-                TriggerTargetConfig, WallConfig,
+                GhostSpawnerConfig, MansionConfig, MansionRonLoader, RoomConfig, RoomRonLoader,
+                TriggerConfig, TriggerTargetConfig, WallConfig,
             },
             transition::{TransitionTrigger, TransitionTriggerTarget, TriggerTargetName},
         },
@@ -163,6 +164,7 @@ fn spawn_room(
             spawn_walls(room, &config.walls);
             spawn_triggers(room, &config.triggers);
             spawn_trigger_targets(room, &config.trigger_targets);
+            spawn_ghost_spawners(room, &config.ghost_spawners);
         });
 }
 
@@ -195,6 +197,20 @@ fn spawn_trigger_targets(parent: &mut ChildSpawnerCommands, targets: &[TriggerTa
             Name::new(target.name.clone()),
             TransitionTriggerTarget,
             Transform::from_translation(target.position.extend(0.0)),
+        ));
+    }
+}
+
+fn spawn_ghost_spawners(parent: &mut ChildSpawnerCommands, spawners: &[GhostSpawnerConfig]) {
+    for spawner in spawners {
+        let spawn_pos = spawner.position.extend(1.0);
+        let mut waypoints = spawner.waypoints.clone();
+        if waypoints.is_empty() {
+            waypoints.push(spawner.position);
+        }
+        parent.spawn((
+            Ghost::with_waypoints(spawner.position, waypoints),
+            Transform::from_translation(spawn_pos),
         ));
     }
 }

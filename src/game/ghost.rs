@@ -1,9 +1,12 @@
 use bevy::{
     ecs::{lifecycle::HookContext, world::DeferredWorld},
     prelude::*,
+    sprite::Anchor,
 };
 use bevy_rapier2d::prelude::*;
 
+#[cfg(feature = "dev")]
+use crate::dev_tools::scene_editor::EditorMode;
 use crate::{
     AppSystems, PausableSystems,
     asset_tracking::LoadResource,
@@ -29,7 +32,15 @@ pub(super) fn plugin(app: &mut App) {
         Update,
         (
             tick_ghost_timers.in_set(AppSystems::TickTimers),
-            (update_ghost_ai, check_ghost_player_catch)
+            (
+                #[cfg(feature = "dev")]
+                update_ghost_ai.run_if(not(in_state(EditorMode::Ghost))),
+                #[cfg(not(feature = "dev"))]
+                update_ghost_ai,
+                update_ghost_facing,
+                animate_ghost_float,
+                check_ghost_player_catch,
+            )
                 .chain()
                 .in_set(AppSystems::Update),
         )
@@ -80,6 +91,8 @@ pub enum GhostBehavior {
 #[component(on_add = add_ghost_sprite)]
 pub struct Ghost {
     pub behavior: GhostBehavior,
+    /// Room-local spawn position (restored when entering Ghost Editor).
+    pub spawn_position: Vec2,
     /// Room-local patrol waypoints.
     pub waypoints: Vec<Vec2>,
     pub current_waypoint: usize,
@@ -88,11 +101,12 @@ pub struct Ghost {
 }
 
 impl Ghost {
-    pub fn with_waypoints(waypoints: Vec<Vec2>) -> Self {
+    pub fn with_waypoints(spawn_position: Vec2, waypoints: Vec<Vec2>) -> Self {
         let mut timer = Timer::from_seconds(CATCH_COOLDOWN_SECS, TimerMode::Once);
         timer.finish();
         Self {
             behavior: GhostBehavior::Patrol,
+            spawn_position,
             waypoints,
             current_waypoint: 0,
             catch_cooldown: timer,
@@ -102,15 +116,25 @@ impl Ghost {
 
 impl Default for Ghost {
     fn default() -> Self {
-        Self::with_waypoints(Vec::new())
+        Self::with_waypoints(Vec2::ZERO, Vec::new())
     }
 }
 
 fn add_ghost_sprite(mut world: DeferredWorld, hooks: HookContext) {
     let entity = hooks.entity;
     let sprite_handle = world.resource::<GhostAssets>().sprite.clone();
+    let mut texture_atlas_layouts = world.resource_mut::<Assets<TextureAtlasLayout>>();
 
-    let mut sprite = Sprite::from_image(sprite_handle);
+    let layout = TextureAtlasLayout::from_grid(UVec2::splat(GHOST_SPRITE_SIZE), 1, 4, None, None);
+    let texture_atlas_layout = texture_atlas_layouts.add(layout);
+
+    let mut sprite = Sprite::from_atlas_image(
+        sprite_handle,
+        TextureAtlas {
+            layout: texture_atlas_layout,
+            index: 0,
+        },
+    );
     sprite.custom_size = Some(Vec2::splat(GHOST_SPRITE_SIZE as f32 * PIXEL_SCALE));
     sprite.color = Color::srgba(1.0, 1.0, 1.0, 0.85);
 
@@ -142,7 +166,6 @@ fn update_ghost_ai(
     for (local_tf, ghost_gt, child_of, mut ghost, mut controller) in &mut ghost_q {
         let ghost_world_pos = ghost_gt.translation().xy();
 
-        // Check if the player is inside the ghost's owning room bounds
         let player_in_same_room = child_of
             .and_then(|parent| rooms_q.get(parent.parent()).ok())
             .map(|room_gt| {
@@ -180,6 +203,49 @@ fn update_ghost_ai(
                 }
             }
         }
+    }
+}
+
+fn update_ghost_facing(mut ghost_q: Query<(&MovementController, &mut Sprite), With<Ghost>>) {
+    for (controller, mut sprite) in &mut ghost_q {
+        if controller.intent == Vec2::ZERO {
+            continue;
+        }
+        let Some(atlas) = sprite.texture_atlas.as_mut() else {
+            continue;
+        };
+
+        // Frame 0: front-left, 1: front-right, 2: back-left, 3: back-right
+        let is_back = controller.intent.y > 0.1;
+        let is_left = controller.intent.x < -0.1;
+
+        atlas.index = match (is_back, is_left) {
+            (false, true) => 0,
+            (false, false) => 1,
+            (true, true) => 2,
+            (true, false) => 3,
+        };
+    }
+}
+
+fn animate_ghost_float(
+    time: Res<Time>,
+    mut ghost_q: Query<(Entity, &Ghost, &mut Sprite, &mut Anchor)>,
+) {
+    let t = time.elapsed_secs();
+    for (entity, ghost, mut sprite, mut anchor) in &mut ghost_q {
+        // Offset phase per entity so multiple ghosts don't bob in robotic unison
+        let phase = entity.index().index() as f32 * 1.7;
+        let speed = match ghost.behavior {
+            GhostBehavior::Patrol => 3.0,
+            GhostBehavior::Chase => 5.5,
+        };
+        let bob = (t * speed + phase).sin() * 0.08;
+        *anchor = Anchor(Vec2::new(0.0, bob));
+
+        // Subtle spectral alpha pulse
+        let alpha = 0.78 + (t * 2.5 + phase).cos() * 0.12;
+        sprite.color.set_alpha(alpha);
     }
 }
 
