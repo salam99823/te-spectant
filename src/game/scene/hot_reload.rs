@@ -4,20 +4,24 @@ use bevy_rapier2d::prelude::*;
 use crate::{
     AppSystems, PausableSystems,
     game::{
+        GameSystems,
         player::Player,
         scene::{
             CurrentMansionLoad, RoomId, RootMarker, Wall,
-            serialization::{MansionConfig, RoomConfig, TriggerConfig, WallConfig},
-            transition::TransitionTrigger,
+            serialization::{
+                MansionConfig, RoomConfig, TriggerConfig, TriggerTargetConfig, WallConfig,
+            },
+            transition::{TransitionTrigger, TransitionTriggerTarget},
         },
     },
-    screens::Screen,
 };
 
-#[derive(Component)]
+#[derive(Component, Debug, Clone)]
+#[component(immutable)]
 pub struct UpdateRoomGeometryMarker;
 
-#[derive(Component)]
+#[derive(Component, Debug, Clone)]
+#[component(immutable)]
 pub struct UnresolvedTargetMarker(pub String);
 
 pub(super) fn plugin(app: &mut App) {
@@ -30,8 +34,8 @@ pub(super) fn plugin(app: &mut App) {
         )
             .chain()
             .in_set(AppSystems::Update)
-            .in_set(PausableSystems)
-            .run_if(in_state(Screen::Gameplay)),
+            .in_set(GameSystems)
+            .in_set(PausableSystems),
     );
 }
 
@@ -42,6 +46,7 @@ fn update_room_geometry(
     children_query: Query<&Children>,
     wall_query: Query<(), With<Wall>>,
     trigger_query: Query<(), With<TransitionTrigger>>,
+    target_query: Query<(), With<TransitionTriggerTarget>>,
 ) {
     for (entity, &id) in update_rooms {
         let Some(config) = room_assets.get(*id) else {
@@ -66,6 +71,13 @@ fn update_room_geometry(
             &config.triggers,
             &children_query,
             trigger_query,
+        );
+        sync_trigger_targets(
+            &mut commands,
+            entity,
+            &config.trigger_targets,
+            &children_query,
+            target_query,
         );
     }
 }
@@ -134,7 +146,7 @@ fn sync_triggers(
         if let Some(&entity) = existing.get(i) {
             commands.entity(entity).insert_if_neq(transform).insert((
                 Name::new(cfg.name.clone()),
-                UnresolvedTargetMarker(cfg.target_room_name.clone()),
+                UnresolvedTargetMarker(cfg.target_name.clone()),
                 collider,
             ));
         } else {
@@ -142,8 +154,41 @@ fn sync_triggers(
                 parent.spawn((
                     Name::new(cfg.name.clone()),
                     TransitionTrigger(Entity::PLACEHOLDER),
-                    UnresolvedTargetMarker(cfg.target_room_name.clone()),
+                    UnresolvedTargetMarker(cfg.target_name.clone()),
                     collider,
+                    transform,
+                ));
+            });
+        }
+    }
+}
+
+fn sync_trigger_targets(
+    commands: &mut Commands,
+    container: Entity,
+    target_configs: &[TriggerTargetConfig],
+    children_query: &Query<&Children>,
+    target_query: Query<(), With<TransitionTriggerTarget>>,
+) {
+    let Ok(existing) = collect_matching_children(container, children_query, target_query) else {
+        return;
+    };
+    for &extra in existing.iter().skip(target_configs.len()) {
+        commands.entity(extra).despawn();
+    }
+
+    for (i, cfg) in target_configs.iter().enumerate() {
+        let transform = Transform::from_translation(cfg.position.extend(0.0));
+        if let Some(&entity) = existing.get(i) {
+            commands
+                .entity(entity)
+                .insert_if_neq(transform)
+                .insert(Name::new(cfg.name.clone()));
+        } else {
+            commands.entity(container).with_children(|parent| {
+                parent.spawn((
+                    Name::new(cfg.name.clone()),
+                    TransitionTriggerTarget,
                     transform,
                 ));
             });
@@ -154,14 +199,20 @@ fn sync_triggers(
 fn resolve_trigger_relationships(
     mut commands: Commands,
     unresolved_query: Query<(Entity, &UnresolvedTargetMarker)>,
-    rooms_query: Query<(Entity, &Name), Without<UnresolvedTargetMarker>>,
+    targets_query: Query<
+        (Entity, &Name),
+        (
+            With<TransitionTriggerTarget>,
+            Without<UnresolvedTargetMarker>,
+        ),
+    >,
 ) {
     for (trigger_entity, unresolved) in &unresolved_query {
-        for (room_entity, room_name) in &rooms_query {
-            if room_name.as_str() == unresolved.0.as_str() {
+        for (target_entity, target_name) in &targets_query {
+            if target_name.as_str() == unresolved.0.as_str() {
                 commands
                     .entity(trigger_entity)
-                    .insert(TransitionTrigger(room_entity))
+                    .insert(TransitionTrigger(target_entity))
                     .remove::<UnresolvedTargetMarker>();
                 break;
             }
@@ -175,6 +226,7 @@ fn handle_hot_reload(
     mut mansion_events: MessageReader<AssetEvent<MansionConfig>>,
     mut room_events: MessageReader<AssetEvent<RoomConfig>>,
     rooms_query: Query<(Entity, &RoomId)>,
+    target_query: Query<(), With<TransitionTriggerTarget>>,
     mut transition_triggers: Query<(Entity, &mut TransitionTrigger)>,
 ) {
     let mansion_modified = mansion_events.read().any(
@@ -187,7 +239,7 @@ fn handle_hot_reload(
 
     let modified_rooms = mark_modified_rooms(&mut commands, &state, &mut room_events, &rooms_query);
     if modified_rooms > 0 {
-        reset_broken_triggers(&rooms_query, &mut transition_triggers);
+        reset_broken_triggers(target_query, &mut transition_triggers);
     }
 }
 
@@ -228,11 +280,11 @@ fn mark_modified_rooms(
 }
 
 fn reset_broken_triggers(
-    rooms_query: &Query<(Entity, &RoomId)>,
+    targets_query: Query<(), With<TransitionTriggerTarget>>,
     transition_triggers: &mut Query<(Entity, &mut TransitionTrigger)>,
 ) {
     for (_, mut trigger) in transition_triggers {
-        if rooms_query.get(trigger.0).is_err() {
+        if targets_query.get(trigger.0).is_err() {
             trigger.0 = Entity::PLACEHOLDER;
         }
     }

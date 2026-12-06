@@ -4,21 +4,11 @@ use bevy_rapier2d::{prelude::*, rapier::geometry::CollisionEventFlags};
 use crate::{
     AppSystems, PausableSystems,
     game::{
+        GameSystems,
         collision_groups::{PLAYER, TRIGGER},
         player::Player,
     },
-    screens::Screen,
 };
-
-pub(super) fn plugin(app: &mut App) {
-    app.add_systems(
-        Update,
-        handle_room_transitions
-            .in_set(AppSystems::Update)
-            .in_set(PausableSystems)
-            .run_if(in_state(Screen::Gameplay)),
-    );
-}
 
 #[derive(Component, Debug, Clone, Copy, Reflect, FromTemplate)]
 #[reflect(Component)]
@@ -30,10 +20,29 @@ pub(super) fn plugin(app: &mut App) {
 )]
 pub struct TransitionTrigger(#[entities] pub Entity);
 
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
+pub struct TriggerTargetName(pub String);
+
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component)]
+#[require(Transform, Visibility)]
+pub struct TransitionTriggerTarget;
+
+pub(super) fn plugin(app: &mut App) {
+    app.add_systems(
+        Update,
+        handle_room_transitions
+            .in_set(AppSystems::Update)
+            .in_set(PausableSystems)
+            .in_set(GameSystems),
+    );
+}
+
 fn handle_room_transitions(
     mut collision_events: MessageReader<CollisionEvent>,
     trigger_query: Query<&TransitionTrigger>,
-    transform_query: Query<&Transform, Without<Player>>,
+    target_query: Query<&GlobalTransform, With<TransitionTriggerTarget>>,
     mut player_query: Query<(&mut Transform, &mut Velocity), With<Player>>,
 ) {
     for collision_event in collision_events.read() {
@@ -56,10 +65,12 @@ fn handle_room_transitions(
         else {
             continue;
         };
-        let Ok(target) = transform_query.get(target_entity) else {
+        let Ok(target_gt) = target_query.get(target_entity) else {
             continue;
         };
-        player_transform.translation = target.translation.with_z(player_transform.translation.z);
+        player_transform.translation = target_gt
+            .translation()
+            .with_z(player_transform.translation.z);
         player_velocity.linear = Vec2::ZERO;
     }
 }

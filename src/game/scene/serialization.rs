@@ -13,9 +13,15 @@ pub struct WallConfig {
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct TriggerTargetConfig {
+    pub name: String,
+    pub position: Vec2,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct TriggerConfig {
     pub name: String,
-    pub target_room_name: String,
+    pub target_name: String,
     pub half_extents: Vec2,
     pub position: Vec2,
 }
@@ -27,6 +33,8 @@ pub struct RoomConfig {
     pub translation: Vec2,
     pub walls: Vec<WallConfig>,
     pub triggers: Vec<TriggerConfig>,
+    #[serde(default)]
+    pub trigger_targets: Vec<TriggerTargetConfig>,
 }
 
 #[derive(Asset, TypePath, Serialize, Deserialize, Clone, Debug)]

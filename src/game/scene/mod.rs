@@ -4,16 +4,16 @@ use bevy_rapier2d::prelude::*;
 use crate::{
     AppSystems, PausableSystems,
     game::{
-        PIXEL_SCALE,
+        GameSystems, PIXEL_SCALE,
         collision_groups::{PLAYER, WALL},
         player::Player,
         scene::{
             hot_reload::UnresolvedTargetMarker,
             serialization::{
                 MansionConfig, MansionRonLoader, RoomConfig, RoomRonLoader, TriggerConfig,
-                WallConfig,
+                TriggerTargetConfig, WallConfig,
             },
-            transition::TransitionTrigger,
+            transition::{TransitionTrigger, TransitionTriggerTarget, TriggerTargetName},
         },
     },
     screens::Screen,
@@ -73,7 +73,8 @@ pub(super) fn plugin(app: &mut App) {
         (load_mansion_handles, spawn_initial_rooms)
             .in_set(AppSystems::Update)
             .in_set(PausableSystems)
-            .run_if(in_state(Screen::Gameplay).and_then(resource_exists::<CurrentMansionLoad>)),
+            .in_set(GameSystems)
+            .run_if(resource_exists::<CurrentMansionLoad>),
     );
     app.add_systems(OnEnter(Screen::Gameplay), spawn_root);
 }
@@ -161,6 +162,7 @@ fn spawn_room(
         .with_children(|room| {
             spawn_walls(room, &config.walls);
             spawn_triggers(room, &config.triggers);
+            spawn_trigger_targets(room, &config.trigger_targets);
         });
 }
 
@@ -181,7 +183,18 @@ fn spawn_triggers(parent: &mut ChildSpawnerCommands, triggers: &[TriggerConfig])
             Transform::from_translation(trigger.position.extend(0.0)),
             Collider::cuboid(trigger.half_extents.x, trigger.half_extents.y),
             TransitionTrigger(Entity::PLACEHOLDER),
-            UnresolvedTargetMarker(trigger.target_room_name.clone()),
+            TriggerTargetName(trigger.target_name.clone()),
+            UnresolvedTargetMarker(trigger.target_name.clone()),
+        ));
+    }
+}
+
+fn spawn_trigger_targets(parent: &mut ChildSpawnerCommands, targets: &[TriggerTargetConfig]) {
+    for target in targets {
+        parent.spawn((
+            Name::new(target.name.clone()),
+            TransitionTriggerTarget,
+            Transform::from_translation(target.position.extend(0.0)),
         ));
     }
 }
