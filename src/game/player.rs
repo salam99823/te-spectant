@@ -20,6 +20,72 @@ use crate::{
 
 const PLAYER_SPRITE_SIZE: u32 = 32;
 
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect, FromTemplate)]
+#[reflect(Component)]
+#[require(
+    Name::new("Player"),
+    InputMap<PlayerAction> = PlayerAction::input_map(),
+    Transform,
+    PlayerAnimation,
+    CameraFollowTarget,
+    MovementController,
+    Sanity,
+    RigidBody::Dynamic,
+    CollisionGroups::new(PLAYER, WALL | ENEMY | TRIGGER),
+    Collider::capsule_y(12.0, 36.0),
+)]
+#[component(on_add = add_sprite)]
+pub struct Player;
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Reflect)]
+#[reflect(Component)]
+pub struct Sanity {
+    pub current: f32,
+    pub max: f32,
+}
+
+impl Default for Sanity {
+    fn default() -> Self {
+        Self {
+            current: 100.0,
+            max: 100.0,
+        }
+    }
+}
+
+#[derive(Actionlike, PartialEq, Eq, Clone, Copy, Hash, Debug, Reflect)]
+pub enum PlayerAction {
+    #[actionlike(DualAxis)]
+    Move,
+    Interact,
+}
+
+impl PlayerAction {
+    pub fn input_map() -> InputMap<PlayerAction> {
+        InputMap::new([(PlayerAction::Interact, KeyCode::KeyE)])
+            .with_dual_axis(PlayerAction::Move, VirtualDPad::wasd())
+    }
+}
+
+#[derive(Resource, Asset, Clone, Reflect)]
+#[reflect(Resource)]
+pub struct PlayerAssets {
+    #[dependency]
+    sprite: Handle<Image>,
+    #[dependency]
+    pub steps: Vec<Handle<AudioSource>>,
+}
+
+impl FromWorld for PlayerAssets {
+    fn from_world(world: &mut World) -> Self {
+        let assets = world.resource::<AssetServer>();
+        Self {
+            sprite: assets.load("images/player.png"),
+            steps: vec![],
+        }
+    }
+}
+
 pub(super) fn plugin(app: &mut App) {
     app.load_resource::<PlayerAssets>();
     app.add_plugins((InputManagerPlugin::<PlayerAction>::default(),));
@@ -55,36 +121,6 @@ fn add_sprite(mut world: DeferredWorld, hooks: HookContext) {
     world.commands().entity(entity).insert(sprite);
 }
 
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect, FromTemplate)]
-#[reflect(Component)]
-#[require(
-    Name::new("Player"),
-    InputMap<PlayerAction> = PlayerAction::input_map(),
-    Transform,
-    PlayerAnimation,
-    CameraFollowTarget,
-    MovementController,
-    RigidBody::Dynamic,
-    CollisionGroups::new(PLAYER, WALL | ENEMY | TRIGGER),
-    Collider::capsule_y(12.0, 36.0),
-)]
-#[component(on_add = add_sprite)]
-pub struct Player;
-
-#[derive(Actionlike, PartialEq, Eq, Clone, Copy, Hash, Debug, Reflect)]
-pub enum PlayerAction {
-    #[actionlike(DualAxis)]
-    Move,
-    Interact,
-}
-
-impl PlayerAction {
-    pub fn input_map() -> InputMap<PlayerAction> {
-        InputMap::new([(PlayerAction::Interact, KeyCode::KeyE)])
-            .with_dual_axis(PlayerAction::Move, VirtualDPad::wasd())
-    }
-}
-
 fn record_player_input(
     mut controller_query: Query<
         (&mut MovementController, &ActionState<PlayerAction>),
@@ -95,24 +131,5 @@ fn record_player_input(
         controller.intent = action
             .clamped_axis_pair(&PlayerAction::Move)
             .normalize_or_zero();
-    }
-}
-
-#[derive(Resource, Asset, Clone, Reflect)]
-#[reflect(Resource)]
-pub struct PlayerAssets {
-    #[dependency]
-    sprite: Handle<Image>,
-    #[dependency]
-    pub steps: Vec<Handle<AudioSource>>,
-}
-
-impl FromWorld for PlayerAssets {
-    fn from_world(world: &mut World) -> Self {
-        let assets = world.resource::<AssetServer>();
-        Self {
-            sprite: assets.load("images/player.png"),
-            steps: vec![],
-        }
     }
 }
