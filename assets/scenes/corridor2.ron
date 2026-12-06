@@ -30,44 +30,44 @@
     triggers: [
         (
             name: "LadderToAttic",
-            target_name: "Attic_Spawn",
+            target_name: "AtticFromCorridor2",
             half_extents: (70.0, 70.0),
             position: (140.0, 340.0),
         ),
         (
             name: "DoorToBedroom",
-            target_name: "Bedroom_Spawn",
+            target_name: "BedroomFromCorridor2",
             half_extents: (30.0, 50.0),
             position: (-235.0, -270.0),
         ),
         (
-            name: "LadderDownToCorridor1",
-            target_name: "Corridor1_Spawn_from_corridor2",
+            name: "LadderToCorridor1",
+            target_name: "Corridor1FromCorridor2",
             half_extents: (50.0, 30.0),
             position: (130.0, -445.0),
         ),
         (
             name: "DoorToChildroom",
-            target_name: "Childroom_Spawn",
+            target_name: "ChildroomFromCorridor2",
             half_extents: (30.0, 50.0),
             position: (235.0, -220.0),
         ),
     ],
     trigger_targets: [
         (
-            name: "from Bedroom to Corridor2",
+            name: "Corridor2FromBedroom",
             position: (-115.0, -260.0),
         ),
         (
-            name: "from Corridor1 to Corridor2",
+            name: "Corridor2FromCorridor1",
             position: (10.0, -340.0),
         ),
         (
-            name: "from Childroom to Corridor2",
+            name: "Corridor2FromChildroom",
             position: (155.0, -215.0),
         ),
         (
-            name: "from Attic to Corridor2",
+            name: "Corridor2FromAttic",
             position: (140.0, 180.0),
         ),
     ],

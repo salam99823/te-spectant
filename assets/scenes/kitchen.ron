@@ -42,14 +42,14 @@
     triggers: [
         (
             name: "DoorToCorridor1",
-            target_name: "Corridor1_Spawn_from_kitchen",
+            target_name: "Corridor1FromKitchen",
             half_extents: (32.0, 64.0),
             position: (515.0, -310.0),
         ),
     ],
     trigger_targets: [
         (
-            name: "Kitchen_Spawn",
+            name: "KitchenFromCorridor1",
             position: (410.0, -330.0),
         ),
     ],

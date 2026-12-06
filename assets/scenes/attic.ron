@@ -38,14 +38,14 @@
     triggers: [
         (
             name: "LadderDown",
-            target_name: "from Attic to Corridor2",
+            target_name: "Corridor2FromAttic",
             half_extents: (80.0, 50.0),
             position: (305.0, -425.0),
         ),
     ],
     trigger_targets: [
         (
-            name: "Attic_Spawn",
+            name: "AtticFromCorridor2",
             position: (295.0, -250.0),
         ),
     ],

@@ -46,14 +46,14 @@
     triggers: [
         (
             name: "DoorToCorridor2",
-            target_name: "from Bedroom to Corridor2",
+            target_name: "Corridor2FromBedroom",
             half_extents: (30.0, 50.0),
             position: (380.0, -380.0),
         ),
     ],
     trigger_targets: [
         (
-            name: "Bedroom_Spawn",
+            name: "BedroomFromCorridor2",
             position: (280.0, -385.0),
         ),
     ],

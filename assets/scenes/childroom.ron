@@ -42,14 +42,14 @@
     triggers: [
         (
             name: "DoorToCorridor2",
-            target_name: "from Childroom to Corridor2",
+            target_name: "Corridor2FromChildroom",
             half_extents: (40.0, 50.0),
             position: (-380.0, -425.0),
         ),
     ],
     trigger_targets: [
         (
-            name: "Childroom_Spawn",
+            name: "ChildroomFromCorridor2",
             position: (-260.0, -385.0),
         ),
     ],

@@ -30,45 +30,45 @@
     triggers: [
         (
             name: "DoorToLivingroom",
-            target_name: "Livingroom_Spawn",
+            target_name: "LivingroomFromCorridor1",
             half_extents: (30.0, 50.0),
             position: (235.0, -360.0),
         ),
         (
             name: "DoorToKitchen",
-            target_name: "Kitchen_Spawn",
+            target_name: "KitchenFromCorridor1",
             half_extents: (30.0, 50.0),
             position: (-235.0, -270.0),
         ),
         (
-            name: "Ladder",
-            target_name: "from Corridor1 to Corridor2",
+            name: "LadderToCorridor2",
+            target_name: "Corridor2FromCorridor1",
             half_extents: (70.0, 30.0),
             position: (140.0, 435.0),
         ),
         (
             name: "DoorToBathroom",
-            target_name: "Bathroom_Spawn",
+            target_name: "BathroomFromCorridor1",
             half_extents: (50.0, 30.0),
-            position: (-65.0, 385.0),
+            position: (-75.0, 440.0),
         ),
     ],
     trigger_targets: [
         (
-            name: "Corridor1_Spawn_from_kitchen",
+            name: "Corridor1FromKitchen",
             position: (-130.0, -270.0),
         ),
         (
-            name: "Corridor1_Spawn_from_bathroom",
+            name: "Corridor1FromBathroom",
             position: (-65.0, 310.0),
         ),
         (
-            name: "Corridor1_Spawn_from_livingroom",
+            name: "Corridor1FromLivingroom",
             position: (135.0, -360.0),
         ),
         (
-            name: "Corridor1_Spawn_from_corridor2",
-            position: (141.0, 310.0),
+            name: "Corridor1FromCorridor2",
+            position: (140.0, 310.0),
         ),
     ],
 )
