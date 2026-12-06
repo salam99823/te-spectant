@@ -3,11 +3,11 @@ use bevy_inspector_egui::bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui}
 use bevy_rapier2d::prelude::*;
 
 use crate::{
-    PausableSystems,
+    MainCamera, PausableSystems,
     dev_tools::scene_editor::{
-        EditorMode, EditorState, NoclipState, drag_selected, draw_checkbox_controls,
-        draw_cuboid_transform_inspector, draw_selection_gizmo, draw_status_footer, nudge_selected,
-        select_target,
+        EditorMode, EditorState, NoclipState, closest_room_to_camera, drag_selected,
+        draw_checkbox_controls, draw_cuboid_transform_inspector, draw_selection_gizmo,
+        draw_status_footer, nudge_selected, select_target,
     },
     game::{
         GameSystems,
@@ -41,28 +41,33 @@ fn wall_editor_ui(
     mut contexts: EguiContexts,
     mut state: ResMut<EditorState>,
     mut noclip: ResMut<NoclipState>,
+    camera_q: Single<&GlobalTransform, With<MainCamera>>,
     mut walls_q: Query<(&mut Transform, &mut Collider, &ChildOf), With<Wall>>,
-    rooms_q: Query<(Entity, &Name), With<RoomId>>,
+    rooms_q: Query<(Entity, &Name, &GlobalTransform), (With<RoomId>, Without<Wall>)>,
     mut commands: Commands,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
-    let room_list: Vec<(Entity, String)> = rooms_q
+    let mut room_list: Vec<(Entity, String)> = rooms_q
         .iter()
-        .map(|(e, n)| (e, n.as_str().to_string()))
+        .map(|(e, n, _)| (e, n.as_str().to_string()))
         .collect();
+    room_list.sort_by(|a, b| a.1.cmp(&b.1));
+
+    let active_room =
+        closest_room_to_camera(&camera_q, &rooms_q).or_else(|| room_list.first().cloned());
 
     egui::Window::new("Wall Editor (F2)").show(ctx, |ui| {
         draw_checkbox_controls(ui, &mut state, &mut noclip);
 
         if ui.button("+ New Wall").clicked()
-            && let Some((first_room, _)) = room_list.first()
+            && let Some((spawn_room, _)) = &active_room
         {
             let entity = commands
                 .spawn((
                     Wall,
                     Transform::default(),
                     Collider::cuboid(32.0, 32.0),
-                    ChildOf(*first_room),
+                    ChildOf(*spawn_room),
                 ))
                 .id();
             state.selected = Some(entity);

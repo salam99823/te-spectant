@@ -5,9 +5,9 @@ use bevy_rapier2d::prelude::*;
 use crate::{
     MainCamera, PausableSystems,
     dev_tools::scene_editor::{
-        EditorMode, EditorState, NoclipState, drag_selected, draw_checkbox_controls,
-        draw_cuboid_transform_inspector, draw_selection_gizmo, draw_status_footer, nudge_selected,
-        select_target,
+        EditorMode, EditorState, NoclipState, closest_room_to_camera, drag_selected,
+        draw_checkbox_controls, draw_cuboid_transform_inspector, draw_selection_gizmo,
+        draw_status_footer, nudge_selected, select_target,
     },
     game::{
         GameSystems,
@@ -148,7 +148,6 @@ fn trigger_editor_ui(
     mut commands: Commands,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
-    let cam_pos = camera_q.translation().xy();
 
     let mut room_list: Vec<(Entity, String)> = rooms_q
         .iter()
@@ -156,11 +155,8 @@ fn trigger_editor_ui(
         .collect();
     room_list.sort_by(|a, b| a.1.cmp(&b.1));
 
-    let active_room = rooms_q
-        .iter()
-        .min_by_key(|(_, _, gt)| gt.translation().xy().distance_squared(cam_pos) as i64)
-        .map(|(e, n, _)| (e, n.as_str().to_string()))
-        .or_else(|| room_list.first().cloned());
+    let active_room =
+        closest_room_to_camera(&camera_q, &rooms_q).or_else(|| room_list.first().cloned());
 
     let mut target_entries: Vec<(String, String)> = targets_q
         .iter()

@@ -234,6 +234,17 @@ fn world_to_parent_local<F: QueryFilter>(
     )
 }
 
+pub(super) fn closest_room_to_camera<F: QueryFilter>(
+    camera_gt: &GlobalTransform,
+    rooms_q: &Query<(Entity, &Name, &GlobalTransform), F>,
+) -> Option<(Entity, String)> {
+    let cam_pos = camera_gt.translation().xy();
+    rooms_q
+        .iter()
+        .min_by_key(|(_, _, gt)| gt.translation().xy().distance_squared(cam_pos) as i64)
+        .map(|(e, n, _)| (e, n.as_str().to_string()))
+}
+
 pub fn select_target<T: Component>(
     mut state: ResMut<EditorState>,
     action: Single<&ActionState<EditorAction>>,
