@@ -13,6 +13,8 @@ mod screens;
 mod theme;
 
 use bevy::{asset::AssetMetaCheck, camera::visibility::RenderLayers, prelude::*};
+#[cfg(feature = "dev")]
+use bevy_inspector_egui::bevy_egui::input::egui_wants_any_input;
 use bevy_rapier2d::plugin::{
     BroadPhaseOptimizationStrategy, IntegrationParameters, NoUserData, PhysicsSet,
     RapierBevyComponentApply, RapierConfiguration, RapierContextInitialization,
@@ -87,7 +89,10 @@ impl Plugin for AppPlugin {
             Update,
             (
                 AppSystems::TickTimers,
+                #[cfg(not(feature = "dev"))]
                 AppSystems::RecordInput,
+                #[cfg(feature = "dev")]
+                AppSystems::RecordInput.run_if(not(egui_wants_any_input)),
                 AppSystems::Update,
             )
                 .chain(),

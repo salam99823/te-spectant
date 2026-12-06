@@ -11,7 +11,7 @@ use crate::{
     AppSystems, PausableSystems,
     asset_tracking::LoadResource,
     game::{
-        PIXEL_SCALE,
+        GameSystems, PIXEL_SCALE,
         animation::PlayerAnimation,
         collision_groups::{ENEMY, PLAYER, TRIGGER, WALL},
         movement::{CameraFollowTarget, MovementController},
@@ -29,7 +29,8 @@ pub(super) fn plugin(app: &mut App) {
         Update,
         record_player_input
             .in_set(AppSystems::RecordInput)
-            .in_set(PausableSystems),
+            .in_set(PausableSystems)
+            .in_set(GameSystems),
     );
 }
 

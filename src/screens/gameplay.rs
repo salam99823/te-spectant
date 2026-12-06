@@ -3,27 +3,20 @@
 use bevy::prelude::*;
 use leafwing_input_manager::common_conditions::action_just_pressed;
 
-use crate::{GlobalAction, Pause, menus::Menu, screens::Screen};
+use crate::{GlobalAction, Pause, game::GameSystems, menus::Menu, screens::Screen};
 
 pub(super) fn plugin(app: &mut App) {
     // Toggle pause on key press.
     app.add_systems(
         Update,
         (
-            (pause, spawn_pause_overlay, open_pause_menu).run_if(
-                in_state(Screen::Gameplay)
-                    .and_then(in_state(Menu::None))
-                    .and_then(
-                        action_just_pressed(GlobalAction::Pause)
-                            .or_else(action_just_pressed(GlobalAction::Escape)),
-                    ),
-            ),
+            (pause, spawn_pause_overlay, open_pause_menu)
+                .run_if(in_state(Menu::None).and_then(action_just_pressed(GlobalAction::Pause))),
             close_menu.run_if(
-                in_state(Screen::Gameplay)
-                    .and_then(not(in_state(Menu::None)))
-                    .and_then(action_just_pressed(GlobalAction::Pause)),
+                not(in_state(Menu::None)).and_then(action_just_pressed(GlobalAction::Pause)),
             ),
-        ),
+        )
+            .in_set(GameSystems),
     );
     app.add_systems(OnExit(Screen::Gameplay), (close_menu, unpause));
     app.add_systems(

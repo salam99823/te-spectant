@@ -7,7 +7,7 @@ use std::{cmp::Ordering, time::Duration};
 use crate::{
     AppSystems, PausableSystems,
     audio::sound_effect,
-    game::{movement::MovementController, player::PlayerAssets},
+    game::{GameSystems, movement::MovementController, player::PlayerAssets},
 };
 
 pub(super) fn plugin(app: &mut App) {
@@ -24,6 +24,7 @@ pub(super) fn plugin(app: &mut App) {
                 .chain()
                 .in_set(AppSystems::Update),
         )
+            .in_set(GameSystems)
             .in_set(PausableSystems),
     );
 }
