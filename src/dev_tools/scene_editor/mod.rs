@@ -375,25 +375,27 @@ pub fn nudge_selected<T: Component>(
 fn duplicate_selected(
     mut commands: Commands,
     mut state: ResMut<EditorState>,
-    transforms_q: Query<&Transform>,
+    transforms_q: Query<(&Transform, Option<&Name>)>,
 ) {
     let Some(selected) = state.selected else {
         return;
     };
-    let Ok(&transform) = transforms_q.get(selected) else {
+    let Ok((&transform, name)) = transforms_q.get(selected) else {
         return;
     };
 
     let mut offset_transform = transform;
     offset_transform.translation += Vec3::new(16.0, -16.0, 0.0);
 
-    let new_entity = commands
-        .entity(selected)
-        .clone_and_spawn()
-        .insert(offset_transform)
-        .id();
+    let mut original_entity_commands = commands.entity(selected);
+    let mut entity_commands = original_entity_commands.clone_and_spawn();
+    entity_commands.insert(offset_transform);
 
-    state.selected = Some(new_entity);
+    if let Some(name) = name {
+        entity_commands.insert(Name::new(format!("{}Copy", name.as_str())));
+    }
+
+    state.selected = Some(entity_commands.id());
     state.status = Some(EditorStatus::Duplicated);
 }
 
