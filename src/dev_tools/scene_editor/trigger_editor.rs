@@ -23,10 +23,12 @@ use crate::{
 };
 
 pub(super) fn plugin(app: &mut App) {
+    app.add_observer(on_add_trigger_selectable::<TransitionTrigger>)
+        .add_observer(on_add_trigger_selectable::<TransitionTriggerTarget>);
+
     app.add_systems(
         Update,
         (
-            tag_trigger_editor_entities,
             select_target::<TriggerEditorSelectable>,
             drag_selected::<TriggerEditorSelectable>,
             nudge_selected::<TriggerEditorSelectable>,
@@ -50,19 +52,8 @@ pub(super) fn plugin(app: &mut App) {
 #[component(immutable)]
 pub struct TriggerEditorSelectable;
 
-fn tag_trigger_editor_entities(
-    mut commands: Commands,
-    untagged_q: Query<
-        Entity,
-        (
-            Without<TriggerEditorSelectable>,
-            Or<(With<TransitionTrigger>, With<TransitionTriggerTarget>)>,
-        ),
-    >,
-) {
-    for entity in &untagged_q {
-        commands.entity(entity).insert(TriggerEditorSelectable);
-    }
+fn on_add_trigger_selectable<T: Component>(add: On<Add<T>>, mut commands: Commands) {
+    commands.entity(add.entity).insert(TriggerEditorSelectable);
 }
 
 fn draw_trigger_and_target_gizmos(
