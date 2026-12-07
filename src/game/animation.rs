@@ -1,6 +1,4 @@
-//! Player sprite animation.
-
-use std::{cmp::Ordering, time::Duration};
+use std::time::Duration;
 
 use bevy::prelude::*;
 use rand::prelude::*;
@@ -8,11 +6,14 @@ use rand::prelude::*;
 use crate::{
     AppSystems, PausableSystems,
     audio::sound_effect,
-    game::{GameSystems, movement::MovementController, player::PlayerAssets},
+    game::{
+        GameSystems,
+        movement::{FacingDirection, MovementController},
+        player::PlayerAssets,
+    },
 };
 
 pub(super) fn plugin(app: &mut App) {
-    // Animate and play sound effects based on controls.
     app.add_systems(
         Update,
         (
@@ -30,37 +31,16 @@ pub(super) fn plugin(app: &mut App) {
     );
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Default, Reflect)]
-pub enum FacingDirection {
-    #[default]
-    Down,
-    Up,
-    Left,
-    Right,
-}
-
-impl FacingDirection {
-    pub fn from_vec2(dir: Vec2) -> Self {
-        match (dir.x.total_cmp(&0.0), dir.y.total_cmp(&0.0)) {
-            (_, Ordering::Less) => Self::Down,
-            (_, Ordering::Greater) => Self::Up,
-            (Ordering::Less, _) => Self::Left,
-            (Ordering::Greater, _) => Self::Right,
-            _ => Self::Down,
-        }
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Default, Reflect)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Reflect)]
 pub enum PlayerAnimationState {
     #[default]
     Idling,
-    Walking(FacingDirection),
+    Walking,
 }
 
 /// Component that tracks player's animation state.
 /// It is tightly bound to the texture atlas we use.
-#[derive(Component, Clone, Default, Reflect)]
+#[derive(Component, Debug, Clone, Default, Reflect)]
 #[reflect(Component)]
 pub struct PlayerAnimation {
     timer: Timer,
@@ -87,10 +67,10 @@ impl PlayerAnimation {
         }
     }
 
-    fn walking(dir: FacingDirection) -> Self {
+    fn walking() -> Self {
         Self {
             timer: Timer::new(Self::WALKING_INTERVAL, TimerMode::Repeating),
-            state: PlayerAnimationState::Walking(dir),
+            state: PlayerAnimationState::Walking,
             ..default()
         }
     }
@@ -104,7 +84,7 @@ impl PlayerAnimation {
         self.frame = (self.frame + 1)
             % match self.state {
                 PlayerAnimationState::Idling => Self::IDLE_FRAMES,
-                PlayerAnimationState::Walking(_) => Self::WALKING_FRAMES,
+                PlayerAnimationState::Walking => Self::WALKING_FRAMES,
             };
     }
 
@@ -115,7 +95,7 @@ impl PlayerAnimation {
         }
         match state {
             PlayerAnimationState::Idling => *self = Self::idling(),
-            PlayerAnimationState::Walking(dir) => *self = Self::walking(dir),
+            PlayerAnimationState::Walking => *self = Self::walking(),
         }
         self.changed = true;
     }
@@ -125,20 +105,9 @@ impl PlayerAnimation {
         self.changed || self.timer.is_finished()
     }
 
-    /// Return sprite index in the atlas.
-    pub fn get_atlas_index(&self) -> usize {
-        match self.state {
-            PlayerAnimationState::Idling => self.frame,
-            PlayerAnimationState::Walking(dir) => {
-                let start = match dir {
-                    FacingDirection::Down => 0,
-                    FacingDirection::Left => 3,
-                    FacingDirection::Right => 6,
-                    FacingDirection::Up => 9,
-                };
-                start + self.frame
-            }
-        }
+    /// Return sprite index in the atlas for the given facing direction.
+    pub fn get_atlas_index(&self, facing: FacingDirection) -> usize {
+        facing.atlas_row_offset() + self.frame
     }
 }
 
@@ -150,25 +119,36 @@ fn update_animation_timer(time: Res<Time>, mut query: Query<&mut PlayerAnimation
 }
 
 /// Update the sprite direction and animation state (idling/walking).
-fn update_animation_movement(mut player_query: Query<(&MovementController, &mut PlayerAnimation)>) {
-    for (controller, mut animation) in &mut player_query {
-        let animation_state = if controller.intent == Vec2::ZERO {
-            PlayerAnimationState::Idling
+fn update_animation_movement(
+    mut player_query: Query<(
+        &MovementController,
+        &mut FacingDirection,
+        &mut PlayerAnimation,
+    )>,
+) {
+    for (controller, mut facing, mut animation) in &mut player_query {
+        if controller.intent == Vec2::ZERO {
+            animation.update_state(PlayerAnimationState::Idling);
         } else {
-            PlayerAnimationState::Walking(FacingDirection::from_vec2(controller.intent))
-        };
-        animation.update_state(animation_state);
+            let new_facing = FacingDirection::from_vec2(controller.intent);
+            if *facing != new_facing {
+                *facing = new_facing;
+            }
+            animation.update_state(PlayerAnimationState::Walking);
+        }
     }
 }
 
-/// Update the texture atlas to reflect changes in the animation.
-fn update_animation_atlas(mut query: Query<(&mut PlayerAnimation, &mut Sprite)>) {
-    for (mut animation, mut sprite) in &mut query {
+/// Update the texture atlas to reflect changes in the animation or facing direction.
+fn update_animation_atlas(
+    mut query: Query<(Ref<FacingDirection>, &mut PlayerAnimation, &mut Sprite)>,
+) {
+    for (facing, mut animation, mut sprite) in &mut query {
         let Some(atlas) = sprite.texture_atlas.as_mut() else {
             continue;
         };
-        if animation.changed() {
-            atlas.index = animation.get_atlas_index();
+        if animation.changed() || facing.is_changed() {
+            atlas.index = animation.get_atlas_index(*facing);
             animation.changed = false;
         }
     }
@@ -179,19 +159,15 @@ fn update_animation_atlas(mut query: Query<(&mut PlayerAnimation, &mut Sprite)>)
 fn trigger_step_sound_effect(
     mut commands: Commands,
     player_assets: If<Res<PlayerAssets>>,
-    mut step_query: Query<&PlayerAnimation>,
+    step_query: Query<&PlayerAnimation>,
 ) {
-    if player_assets.steps.is_empty() {
-        return;
-    }
-    for animation in &mut step_query {
-        let PlayerAnimationState::Walking(_) = animation.state else {
-            continue;
-        };
-        if animation.changed() && animation.frame == 2 {
-            let rng = &mut rand::rng();
-            let random_step = player_assets.steps.choose(rng).unwrap().clone();
-            commands.spawn(sound_effect(random_step));
+    for animation in &step_query {
+        if animation.state == PlayerAnimationState::Walking
+            && animation.changed()
+            && animation.frame == 2
+            && let Some(random_step) = player_assets.steps.choose(&mut rand::rng())
+        {
+            commands.spawn(sound_effect(random_step.clone()));
         }
     }
 }

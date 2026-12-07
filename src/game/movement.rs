@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 use bevy::prelude::*;
 use bevy_rapier2d::prelude::*;
 
@@ -20,14 +22,43 @@ pub(super) fn plugin(app: &mut App) {
 #[component(immutable)]
 pub struct CameraFollowTarget;
 
-/// These are the movement parameters for our character controller.
-/// For now, this is only used for a single player, but it could power NPCs or
-/// other players as well.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect)]
+#[reflect(Component)]
+pub enum FacingDirection {
+    #[default]
+    Down,
+    Up,
+    Left,
+    Right,
+}
+
+impl FacingDirection {
+    pub fn from_vec2(dir: Vec2) -> Self {
+        match (dir.x.total_cmp(&0.0), dir.y.total_cmp(&0.0)) {
+            (_, Ordering::Less) => Self::Down,
+            (_, Ordering::Greater) => Self::Up,
+            (Ordering::Less, _) => Self::Left,
+            (Ordering::Greater, _) => Self::Right,
+            _ => Self::Down,
+        }
+    }
+
+    pub fn atlas_row_offset(self) -> usize {
+        match self {
+            Self::Down => 0,
+            Self::Left => 3,
+            Self::Right => 6,
+            Self::Up => 9,
+        }
+    }
+}
+
 #[derive(Component, Reflect)]
 #[reflect(Component)]
 #[require(
     Velocity,
     ExternalForce,
+    FacingDirection,
     LockedAxes::ROTATION_LOCKED_Z,
     Damping {
         linear_damping: 4.0,
@@ -35,13 +66,8 @@ pub struct CameraFollowTarget;
     }
 )]
 pub struct MovementController {
-    /// The direction the character wants to move in.
     pub intent: Vec2,
-
-    /// Maximum speed.
     pub max_speed: f32,
-
-    /// Maximum acceleration.
     pub acceleration: f32,
 }
 
