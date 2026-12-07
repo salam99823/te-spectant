@@ -14,7 +14,7 @@ use crate::{
         player::Player,
         scene::{
             RoomId, Wall,
-            serialization::{
+            deserialization::{
                 GhostSpawnerConfig, RoomConfig, TriggerConfig, TriggerTargetConfig, WallConfig,
             },
             transition::{TransitionTrigger, TransitionTriggerTarget, TriggerTargetName},
@@ -391,12 +391,12 @@ pub fn nudge_selected<T: Component>(
 fn duplicate_selected(
     mut commands: Commands,
     mut state: ResMut<EditorState>,
-    transforms_q: Query<(&Transform, Option<&Name>)>,
+    transforms_q: Query<(&Transform, Option<&Name>, Option<&Ghost>)>,
 ) {
     let Some(selected) = state.selected else {
         return;
     };
-    let Ok((&transform, name)) = transforms_q.get(selected) else {
+    let Ok((&transform, name, ghost)) = transforms_q.get(selected) else {
         return;
     };
 
@@ -406,6 +406,12 @@ fn duplicate_selected(
     let mut original_entity_commands = commands.entity(selected);
     let mut entity_commands = original_entity_commands.clone_and_spawn();
     entity_commands.insert(offset_transform);
+
+    if let Some(ghost) = ghost {
+        let mut new_ghost = ghost.clone();
+        new_ghost.spawn_position = offset_transform.translation.xy();
+        entity_commands.insert(new_ghost);
+    }
 
     if let Some(name) = name {
         entity_commands.insert(Name::new(format!("{}Copy", name.as_str())));

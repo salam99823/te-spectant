@@ -13,8 +13,10 @@ use crate::{
         GameSystems,
         scene::{
             RoomId,
-            hot_reload::UnresolvedTargetMarker,
-            transition::{TransitionTrigger, TransitionTriggerTarget, TriggerTargetName},
+            transition::{
+                PLAYER_START_TARGET, TransitionTrigger, TransitionTriggerTarget, TriggerTargetName,
+                UnresolvedTargetMarker,
+            },
         },
     },
     screens::Screen,
@@ -125,6 +127,7 @@ fn trigger_editor_ui(
     camera_q: Single<&GlobalTransform, With<MainCamera>>,
     mut triggers_q: Query<
         (
+            Entity,
             &mut Name,
             &mut Transform,
             &mut Collider,
@@ -221,7 +224,7 @@ fn trigger_editor_ui(
         let mut has_selection = false;
 
         if let Some(selected) = state.selected {
-            if let Ok((mut name, mut transform, mut collider, mut target_name, child_of)) =
+            if let Ok((_, mut name, mut transform, mut collider, mut target_name, child_of)) =
                 triggers_q.get_mut(selected)
             {
                 has_selection = true;
@@ -292,17 +295,26 @@ fn trigger_editor_ui(
                     .unwrap_or("Room");
                 let old_name = name.as_str().to_string();
                 let mut name_str = old_name.clone();
+
+                let mut apply_target_rename = |new_name: String| {
+                    *name = Name::new(new_name.clone());
+                    for (trig_entity, _, _, _, mut trig_target, _) in &mut triggers_q {
+                        if trig_target.0 == old_name {
+                            trig_target.0 = new_name.clone();
+                            commands
+                                .entity(trig_entity)
+                                .insert(UnresolvedTargetMarker(new_name.clone()));
+                        }
+                    }
+                };
+
                 ui.horizontal(|ui| {
                     ui.label("Target Name:");
                     if ui.text_edit_singleline(&mut name_str).changed() {
-                        *name = Name::new(name_str.clone());
-                        for (_, _, _, mut trig_target, _) in &mut triggers_q {
-                            if trig_target.0 == old_name {
-                                trig_target.0 = name_str.clone();
-                            }
-                        }
+                        apply_target_rename(name_str.clone());
                     }
                 });
+
                 egui::ComboBox::from_label("Auto-Name From")
                     .selected_text("Pick source room...")
                     .show_ui(ui, |ui| {
@@ -312,15 +324,15 @@ fn trigger_editor_ui(
                             }
                             let generated = format!("{room_name}From{src_name}");
                             if ui.selectable_label(false, &generated).clicked() {
-                                *name = Name::new(generated.clone());
-                                for (_, _, _, mut trig_target, _) in &mut triggers_q {
-                                    if trig_target.0 == old_name {
-                                        trig_target.0 = generated.clone();
-                                    }
-                                }
+                                apply_target_rename(generated);
                             }
                         }
                     });
+
+                if ui.button("Set as PlayerStart").clicked() {
+                    apply_target_rename(PLAYER_START_TARGET.to_string());
+                }
+
                 egui::ComboBox::from_label("Owning Room")
                     .selected_text(room_name)
                     .show_ui(ui, |ui| {
@@ -334,6 +346,7 @@ fn trigger_editor_ui(
                             }
                         }
                     });
+
                 ui.horizontal(|ui| {
                     ui.label("Pos X:");
                     ui.add(egui::DragValue::new(&mut transform.translation.x).speed(1.0));
