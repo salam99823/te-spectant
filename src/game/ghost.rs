@@ -14,7 +14,7 @@ use crate::{
         GameSystems, PIXEL_SCALE,
         collision_groups::{ENEMY, PLAYER},
         movement::MovementController,
-        player::{Player, Sanity},
+        player::{GhostCaughtPlayer, Player},
         scene::{ROOM_CUSTOM_HALF_SIZE, RoomId},
     },
 };
@@ -253,43 +253,36 @@ fn animate_ghost_float(
 }
 
 fn check_ghost_player_catch(
-    mut collision_events: MessageReader<CollisionEvent>,
+    mut commands: Commands,
+    rapier_context: ReadRapierContext,
     mut ghost_q: Query<&mut Ghost>,
-    mut player_q: Query<&mut Sanity, With<Player>>,
+    player_q: Query<Entity, With<Player>>,
 ) {
-    for event in collision_events.read() {
-        let CollisionEvent::Started(e1, e2, _) = event else {
-            continue;
-        };
+    let Ok(context) = rapier_context.single() else {
+        return;
+    };
+    let Ok(player_entity) = player_q.single() else {
+        return;
+    };
 
-        let (ghost_entity, player_entity) = if ghost_q.contains(*e1) && player_q.contains(*e2) {
-            (*e1, *e2)
-        } else if ghost_q.contains(*e2) && player_q.contains(*e1) {
-            (*e2, *e1)
-        } else {
+    for (e1, e2, intersecting) in context.intersection_pairs_with(player_entity) {
+        if !intersecting {
             continue;
-        };
+        }
 
+        let ghost_entity = if e1 == player_entity { e2 } else { e1 };
         let Ok(mut ghost) = ghost_q.get_mut(ghost_entity) else {
             continue;
         };
+
         if !ghost.catch_cooldown.is_finished() {
             continue;
         }
 
-        let Ok(mut sanity) = player_q.get_mut(player_entity) else {
-            continue;
-        };
-
         ghost.catch_cooldown.reset();
-        sanity.current = (sanity.current - CATCH_SANITY_LOSS).max(0.0);
-        info!(
-            "Ghost caught player! Sanity: {}/{}",
-            sanity.current, sanity.max
-        );
-
-        if sanity.current <= 0.0 {
-            info!("Sanity depleted! Player lost.");
-        }
+        commands.trigger(GhostCaughtPlayer {
+            player: player_entity,
+            sanity_loss: CATCH_SANITY_LOSS,
+        });
     }
 }

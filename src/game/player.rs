@@ -24,6 +24,7 @@ pub const PLAYER_CUSTOM_SIZE: u32 = PLAYER_SPRITE_SIZE * PIXEL_SCALE;
 pub(super) fn plugin(app: &mut App) {
     app.load_resource::<PlayerAssets>();
     app.add_plugins((InputManagerPlugin::<PlayerAction>::default(),));
+    app.add_observer(on_ghost_caught_player);
 
     app.add_systems(
         Update,
@@ -33,6 +34,16 @@ pub(super) fn plugin(app: &mut App) {
             .in_set(PausableSystems),
     );
 }
+
+#[derive(EntityEvent, Debug, Clone, Copy)]
+pub struct GhostCaughtPlayer {
+    #[event_target]
+    pub player: Entity,
+    pub sanity_loss: f32,
+}
+
+#[derive(Event, Debug, Clone, Copy)]
+pub struct SanityDepleted;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Reflect)]
 #[reflect(Component)]
@@ -120,6 +131,21 @@ fn add_sprite(mut world: DeferredWorld, hooks: HookContext) {
     sprite.custom_size = Some(Vec2::splat(PLAYER_CUSTOM_SIZE as f32));
 
     world.commands().entity(entity).insert(sprite);
+}
+
+fn on_ghost_caught_player(
+    catch: On<GhostCaughtPlayer>,
+    mut commands: Commands,
+    mut player_q: Query<&mut Sanity, With<Player>>,
+) {
+    let Ok(mut sanity) = player_q.get_mut(catch.player) else {
+        return;
+    };
+
+    sanity.current = (sanity.current - catch.sanity_loss).max(0.0);
+    if sanity.current <= 0.0 {
+        commands.trigger(SanityDepleted);
+    }
 }
 
 fn record_player_input(
