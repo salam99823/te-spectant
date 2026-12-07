@@ -27,6 +27,7 @@ pub struct Music;
 pub struct SoundEffect;
 
 /// A music audio instance.
+#[allow(dead_code)]
 pub fn music(handle: Handle<AudioSource>) -> impl Bundle {
     (AudioPlayer(handle), PlaybackSettings::LOOP, Music)
 }

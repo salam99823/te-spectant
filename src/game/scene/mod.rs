@@ -62,7 +62,6 @@ pub struct CurrentMansionLoad {
     /// Scene root
     pub spawned_root: Option<Entity>,
     pub rooms_spawned: bool,
-    pub player_start_world: Vec2,
 }
 
 #[derive(Component, Deref, DerefMut, Debug, Clone, Copy, Default)]
@@ -101,7 +100,6 @@ pub fn spawn_root(mut commands: Commands, asset_server: Res<AssetServer>) {
         room_handles: Vec::new(),
         spawned_root: Some(root),
         rooms_spawned: false,
-        player_start_world: Vec2::ZERO,
     });
 }
 
@@ -138,7 +136,6 @@ fn spawn_initial_rooms(
         return;
     };
 
-    let mut player_start_world = Vec2::ZERO;
     commands.entity(root_entity).with_children(|parent| {
         for room_handle in &state.room_handles {
             let room_id = room_handle.id();
@@ -146,16 +143,10 @@ fn spawn_initial_rooms(
                 continue;
             };
             let image_handle = asset_server.load(&config.image_path);
-            if let Some(target) =
-                config.trigger_targets.iter().find(|t| t.name == PLAYER_START_TARGET)
-            {
-                player_start_world = config.translation + target.position;
-            }
             spawn_room(parent, room_id, config, image_handle);
         }
     });
 
-    state.player_start_world = player_start_world;
     state.rooms_spawned = true;
 }
 
