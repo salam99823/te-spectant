@@ -100,29 +100,42 @@ impl Plugin for AppPlugin {
 
         // Set up the `Pause` state.
         app.init_state::<Pause>();
+        app.configure_sets(PreUpdate, PausableSystems.run_if(in_state(Pause(false))));
         app.configure_sets(Update, PausableSystems.run_if(in_state(Pause(false))));
+        app.configure_sets(PostUpdate, PausableSystems.run_if(in_state(Pause(false))));
+        app.configure_sets(
+            FixedPreUpdate,
+            PausableSystems.run_if(in_state(Pause(false))),
+        );
+        app.configure_sets(FixedUpdate, PausableSystems.run_if(in_state(Pause(false))));
+        app.configure_sets(
+            FixedPostUpdate,
+            PausableSystems.run_if(in_state(Pause(false))),
+        );
 
-        // Set up the physics system sets.
+        // Set up the physics system sets in FixedUpdate.
         {
             app.configure_sets(
-                PostUpdate,
+                FixedUpdate,
                 (
                     PhysicsSet::SyncBackend,
                     PhysicsSet::StepSimulation,
                     PhysicsSet::Writeback,
                 )
                     .chain()
-                    .before(TransformSystems::Propagate)
-                    .run_if(in_state(Pause(false))),
+                    .in_set(PausableSystems),
             );
             app.configure_sets(
-                PostUpdate,
+                FixedUpdate,
                 (RapierTransformPropagateSet, RapierBevyComponentApply)
                     .in_set(PhysicsSet::SyncBackend),
             );
             app.add_systems(
-                PostUpdate,
+                FixedUpdate,
                 (
+                    sync_rapier_fixed_timestep
+                        .before(PhysicsSet::SyncBackend)
+                        .run_if(resource_changed::<Time<Fixed>>),
                     RapierPhysicsPlugin::<NoUserData>::get_systems(PhysicsSet::SyncBackend),
                     RapierPhysicsPlugin::<NoUserData>::get_systems(PhysicsSet::StepSimulation)
                         .in_set(PhysicsSet::StepSimulation),
@@ -131,6 +144,7 @@ impl Plugin for AppPlugin {
                 ),
             );
             app.init_resource::<TimestepMode>();
+            app.insert_resource(Time::<Fixed>::from_hz(240.0));
         }
 
         // Setup
@@ -177,6 +191,17 @@ impl GlobalAction {
             .with(Self::Pause, KeyCode::KeyP)
             .with(Self::Escape, KeyCode::Escape)
             .with(Self::ToggleDebugUI, KeyCode::Backquote)
+    }
+}
+
+fn sync_rapier_fixed_timestep(
+    fixed_time: Res<Time<Fixed>>,
+    mut timestep_mode: ResMut<TimestepMode>,
+) {
+    let dt = fixed_time.timestep().as_secs_f32();
+    let expected = TimestepMode::Fixed { dt, substeps: 1 };
+    if *timestep_mode != expected {
+        *timestep_mode = expected;
     }
 }
 

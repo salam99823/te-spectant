@@ -3,13 +3,19 @@ use std::cmp::Ordering;
 use bevy::prelude::*;
 use bevy_rapier2d::prelude::*;
 
-use crate::{AppSystems, MainCamera, PausableSystems, game::GameSystems};
+use crate::{
+    AppSystems, MainCamera, PausableSystems,
+    game::{FixedGameSystems, GameSystems},
+};
 
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(
+        FixedUpdate,
+        apply_movement.in_set(FixedGameSystems).in_set(PausableSystems),
+    );
+    app.add_systems(
         Update,
-        (apply_movement, camera_follow_system)
-            .chain()
+        camera_follow_system
             .in_set(AppSystems::Update)
             .in_set(GameSystems)
             .in_set(PausableSystems),

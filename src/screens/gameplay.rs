@@ -1,12 +1,13 @@
 //! The screen state for the main gameplay.
 
 use bevy::prelude::*;
+use bevy_rapier2d::plugin::PhysicsSet;
 use leafwing_input_manager::common_conditions::action_just_pressed;
 
 use crate::{
     GlobalAction, Pause,
     game::{
-        GameSystems,
+        FixedGameSystems, GameSystems,
         movement::reset_camera_position,
         player::SanityDepleted,
         scene::{CurrentMansionLoad, RootMarker, spawn_root},
@@ -28,6 +29,12 @@ pub(super) fn plugin(app: &mut App) {
 
     // Unified Gameplay Run Condition
     app.configure_sets(Update, GameSystems.run_if(in_state(GameplayState::Playing)));
+    app.configure_sets(
+        FixedUpdate,
+        FixedGameSystems
+            .before(PhysicsSet::SyncBackend)
+            .run_if(in_state(GameplayState::Playing)),
+    );
 
     // Pause & Menu Lifecycle
     app.add_systems(

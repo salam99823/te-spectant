@@ -21,6 +21,10 @@ pub(super) fn plugin(app: &mut App) {
     ));
 }
 
-/// Runs if current screen state is Gameplay
+/// Runs during active gameplay in `Update`.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GameSystems;
+
+/// Runs during active gameplay in `FixedUpdate` before physics step.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct FixedGameSystems;
