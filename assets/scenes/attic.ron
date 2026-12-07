@@ -48,5 +48,10 @@
             name: "AtticFromCorridor2",
             position: (295.0, -250.0),
         ),
+        (
+            name: "PlayerStart",
+            position: (-103.0, -244.0),
+        ),
     ],
+    ghost_spawners: [],
 )

@@ -9,7 +9,7 @@ pub mod movement;
 pub mod player;
 pub mod scene;
 
-const PIXEL_SCALE: f32 = 4.0;
+pub const PIXEL_SCALE: u32 = 4;
 
 /// Runs if current screen state is Gameplay
 #[derive(SystemSet, Copy, Clone, Eq, PartialEq, Hash, Debug)]

@@ -15,10 +15,12 @@ use crate::{
         animation::PlayerAnimation,
         collision_groups::{ENEMY, PLAYER, TRIGGER, WALL},
         movement::{CameraFollowTarget, MovementController},
+        scene::transition::NeedsPlayerStart,
     },
 };
 
-const PLAYER_SPRITE_SIZE: u32 = 32;
+pub const PLAYER_SPRITE_SIZE: u32 = 32;
+pub const PLAYER_CUSTOM_SIZE: u32 = PLAYER_SPRITE_SIZE * PIXEL_SCALE;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect, FromTemplate)]
 #[reflect(Component)]
@@ -26,6 +28,7 @@ const PLAYER_SPRITE_SIZE: u32 = 32;
     Name::new("Player"),
     InputMap<PlayerAction> = PlayerAction::input_map(),
     Transform,
+    NeedsPlayerStart,
     PlayerAnimation,
     CameraFollowTarget,
     MovementController,
@@ -90,7 +93,6 @@ pub(super) fn plugin(app: &mut App) {
     app.load_resource::<PlayerAssets>();
     app.add_plugins((InputManagerPlugin::<PlayerAction>::default(),));
 
-    // Record directional input as movement controls.
     app.add_systems(
         Update,
         record_player_input
@@ -116,7 +118,7 @@ fn add_sprite(mut world: DeferredWorld, hooks: HookContext) {
             index: 0,
         },
     );
-    sprite.custom_size = Some(Vec2::splat(PLAYER_SPRITE_SIZE as f32 * PIXEL_SCALE));
+    sprite.custom_size = Some(Vec2::splat(PLAYER_CUSTOM_SIZE as f32));
 
     world.commands().entity(entity).insert(sprite);
 }

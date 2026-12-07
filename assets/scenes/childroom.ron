@@ -53,4 +53,5 @@
             position: (-260.0, -385.0),
         ),
     ],
+    ghost_spawners: [],
 )
