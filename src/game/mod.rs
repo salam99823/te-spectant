@@ -3,6 +3,7 @@ use bevy::prelude::*;
 mod animation;
 pub mod collision_groups;
 pub mod ghost;
+pub mod hud;
 pub mod movement;
 pub mod player;
 pub mod scene;
@@ -16,6 +17,7 @@ pub(super) fn plugin(app: &mut App) {
         movement::plugin,
         player::plugin,
         ghost::plugin,
+        hud::plugin,
     ));
 }
 
