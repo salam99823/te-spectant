@@ -9,22 +9,25 @@ use crate::{
         ghost::Ghost,
         player::Player,
         scene::{
-            hot_reload::UnresolvedTargetMarker,
-            serialization::{
+            deserialization::{
                 GhostSpawnerConfig, MansionConfig, MansionRonLoader, RoomConfig, RoomRonLoader,
                 TriggerConfig, TriggerTargetConfig, WallConfig,
             },
-            transition::{TransitionTrigger, TransitionTriggerTarget, TriggerTargetName},
+            transition::{
+                TransitionTrigger, TransitionTriggerTarget, TriggerTargetName,
+                UnresolvedTargetMarker,
+            },
         },
     },
     screens::Screen,
 };
 
-pub mod hot_reload;
-pub mod serialization;
+pub mod deserialization;
 pub mod transition;
 
-const ROOM_SPRITE_SIZE: u32 = 256;
+pub const ROOM_SPRITE_SIZE: u32 = 256;
+pub const ROOM_CUSTOM_SIZE: u32 = ROOM_SPRITE_SIZE * PIXEL_SCALE;
+pub const ROOM_CUSTOM_HALF_SIZE: u32 = ROOM_CUSTOM_SIZE / 2;
 
 #[derive(Resource)]
 pub struct CurrentMansionLoad {
@@ -62,7 +65,7 @@ pub struct RoomId(pub AssetId<RoomConfig>);
 pub struct RootMarker;
 
 pub(super) fn plugin(app: &mut App) {
-    app.add_plugins((transition::plugin, hot_reload::plugin));
+    app.add_plugins((transition::plugin,));
 
     app.init_asset::<MansionConfig>()
         .init_asset::<RoomConfig>()
@@ -152,7 +155,7 @@ fn spawn_room(
     image_handle: Handle<Image>,
 ) {
     let mut sprite = Sprite::from_image(image_handle);
-    sprite.custom_size = Some(Vec2::splat(ROOM_SPRITE_SIZE as f32) * PIXEL_SCALE);
+    sprite.custom_size = Some(Vec2::splat(ROOM_CUSTOM_SIZE as f32));
     parent
         .spawn((
             Name::new(config.name.clone()),
@@ -204,12 +207,8 @@ fn spawn_trigger_targets(parent: &mut ChildSpawnerCommands, targets: &[TriggerTa
 fn spawn_ghost_spawners(parent: &mut ChildSpawnerCommands, spawners: &[GhostSpawnerConfig]) {
     for spawner in spawners {
         let spawn_pos = spawner.position.extend(1.0);
-        let mut waypoints = spawner.waypoints.clone();
-        if waypoints.is_empty() {
-            waypoints.push(spawner.position);
-        }
         parent.spawn((
-            Ghost::with_waypoints(spawner.position, waypoints),
+            Ghost::with_waypoints(spawner.position, spawner.waypoints.clone()),
             Transform::from_translation(spawn_pos),
         ));
     }
