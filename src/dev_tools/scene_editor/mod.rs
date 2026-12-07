@@ -28,7 +28,7 @@ mod trigger_editor;
 mod wall_editor;
 
 pub(super) fn plugin(app: &mut App) {
-    app.init_state::<EditorMode>()
+    app.add_sub_state::<EditorMode>()
         .init_resource::<EditorState>()
         .init_resource::<NoclipState>()
         .add_plugins((
@@ -76,7 +76,6 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(
             OnExit(Screen::Gameplay),
             (
-                |mut next: ResMut<NextState<EditorMode>>| next.set(EditorMode::None),
                 |mut action: Single<&mut ActionState<EditorAction>>| action.disable(),
                 |mut noclip: ResMut<NoclipState>| noclip.enabled = false,
             ),
@@ -128,7 +127,8 @@ impl Default for EditorState {
     }
 }
 
-#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(SubStates, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[source(Screen = Screen::Gameplay)]
 pub enum EditorMode {
     #[default]
     None,

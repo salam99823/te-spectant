@@ -2,10 +2,10 @@
 
 use bevy::prelude::*;
 
-mod gameplay;
-mod loading;
-mod splash;
-mod title;
+pub(crate) mod gameplay;
+pub(crate) mod loading;
+pub(crate) mod splash;
+pub(crate) mod title;
 
 pub(super) fn plugin(app: &mut App) {
     app.init_state::<Screen>();

@@ -1,7 +1,5 @@
 use bevy::prelude::*;
 
-use crate::screens::Screen;
-
 mod animation;
 pub mod collision_groups;
 pub mod ghost;
@@ -19,7 +17,6 @@ pub(super) fn plugin(app: &mut App) {
         player::plugin,
         ghost::plugin,
     ));
-    app.configure_sets(Update, GameSystems.run_if(in_state(Screen::Gameplay)));
 }
 
 /// Runs if current screen state is Gameplay

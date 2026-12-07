@@ -3,17 +3,16 @@ use std::cmp::Ordering;
 use bevy::prelude::*;
 use bevy_rapier2d::prelude::*;
 
-use crate::{AppSystems, MainCamera, PausableSystems, game::GameSystems, screens::Screen};
+use crate::{AppSystems, MainCamera, PausableSystems, game::GameSystems};
 
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(OnEnter(Screen::Gameplay), reset_camera_position);
     app.add_systems(
         Update,
         (apply_movement, camera_follow_system)
             .chain()
             .in_set(AppSystems::Update)
-            .in_set(PausableSystems)
-            .in_set(GameSystems),
+            .in_set(GameSystems)
+            .in_set(PausableSystems),
     );
 }
 
@@ -81,7 +80,7 @@ impl Default for MovementController {
     }
 }
 
-fn reset_camera_position(mut camera: Single<&mut Transform, With<MainCamera>>) {
+pub(crate) fn reset_camera_position(mut camera: Single<&mut Transform, With<MainCamera>>) {
     camera.translation.x = 0.0;
     camera.translation.y = 0.0;
 }

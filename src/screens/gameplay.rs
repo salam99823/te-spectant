@@ -3,26 +3,62 @@
 use bevy::prelude::*;
 use leafwing_input_manager::common_conditions::action_just_pressed;
 
-use crate::{GlobalAction, Pause, game::GameSystems, menus::Menu, screens::Screen};
+use crate::{
+    GlobalAction, Pause,
+    game::{GameSystems, movement::reset_camera_position, scene::spawn_root},
+    menus::Menu,
+    screens::Screen,
+};
 
 pub(super) fn plugin(app: &mut App) {
-    // Toggle pause on key press.
+    app.add_sub_state::<GameplayState>();
+
+    // Unified Gameplay Initialization
+    app.add_systems(
+        OnEnter(Screen::Gameplay),
+        (reset_camera_position, spawn_root).chain(),
+    );
+
+    // Unified Gameplay Run Condition
+    app.configure_sets(Update, GameSystems.run_if(in_state(GameplayState::Playing)));
+
+    // Pause & Menu Lifecycle
     app.add_systems(
         Update,
         (
-            (pause, spawn_pause_overlay, open_pause_menu)
-                .run_if(in_state(Menu::None).and_then(action_just_pressed(GlobalAction::Pause))),
+            (pause, spawn_pause_overlay, open_pause_menu).run_if(
+                in_state(Menu::None).and_then(
+                    action_just_pressed(GlobalAction::Pause)
+                        .or_else(action_just_pressed(GlobalAction::Escape)),
+                ),
+            ),
             close_menu.run_if(
                 not(in_state(Menu::None)).and_then(action_just_pressed(GlobalAction::Pause)),
             ),
         )
             .in_set(GameSystems),
     );
-    app.add_systems(OnExit(Screen::Gameplay), (close_menu, unpause));
+    app.add_systems(
+        OnExit(Screen::Gameplay),
+        (close_menu, unpause, cleanup_gameplay_resources),
+    );
     app.add_systems(
         OnEnter(Menu::None),
         unpause.run_if(in_state(Screen::Gameplay)),
     );
+}
+
+#[derive(SubStates, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[source(Screen = Screen::Gameplay)]
+pub enum GameplayState {
+    #[default]
+    Spawning,
+    Playing,
+    GameOver,
+}
+
+fn cleanup_gameplay_resources(mut commands: Commands) {
+    commands.remove_resource::<crate::game::scene::CurrentMansionLoad>();
 }
 
 fn unpause(mut next_pause: ResMut<NextState<Pause>>) {
