@@ -2,12 +2,11 @@ use bevy::prelude::*;
 use bevy_rapier2d::{prelude::*, rapier::geometry::CollisionEventFlags};
 
 use crate::{
-    AppSystems, MainCamera, PausableSystems,
+    AppSystems, PausableSystems,
     game::{
         GameSystems,
         collision_groups::{PLAYER, TRIGGER},
         player::Player,
-        scene::RoomId,
     },
 };
 
@@ -16,21 +15,18 @@ pub const PLAYER_START_TARGET: &str = "PlayerStart";
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(
         Update,
-        (
-            resolve_trigger_relationships.run_if(any_with_component::<UnresolvedTargetMarker>),
-            place_player_at_start.run_if(any_with_component::<NeedsPlayerStart>),
-            handle_room_transitions.run_if(not(any_with_component::<NeedsPlayerStart>)),
-        )
-            .chain()
+        resolve_trigger_relationships
+            .run_if(any_with_component::<UnresolvedTargetMarker>)
+            .in_set(AppSystems::Update),
+    );
+    app.add_systems(
+        Update,
+        handle_room_transitions
             .in_set(AppSystems::Update)
-            .in_set(PausableSystems)
-            .in_set(GameSystems),
+            .in_set(GameSystems)
+            .in_set(PausableSystems),
     );
 }
-
-#[derive(Component, Debug, Clone, Copy, Default)]
-#[component(immutable)]
-pub struct NeedsPlayerStart;
 
 #[derive(Component, Debug, Clone, Reflect)]
 #[reflect(Component)]
@@ -55,54 +51,6 @@ pub struct UnresolvedTargetMarker(pub String);
     SolverGroups::new(TRIGGER, Group::NONE)
 )]
 pub struct TransitionTrigger(#[entities] pub Entity);
-
-fn place_player_at_start(
-    mut commands: Commands,
-    mut collision_events: MessageReader<CollisionEvent>,
-    targets_q: Query<(&Name, &Transform, &ChildOf), With<TransitionTriggerTarget>>,
-    rooms_q: Query<&Transform, (With<RoomId>, Without<TransitionTriggerTarget>)>,
-    mut player_q: Query<
-        (Entity, &mut Transform, &mut Velocity),
-        (
-            With<NeedsPlayerStart>,
-            With<Player>,
-            Without<RoomId>,
-            Without<TransitionTriggerTarget>,
-        ),
-    >,
-    mut camera_q: Query<
-        &mut Transform,
-        (
-            With<MainCamera>,
-            Without<Player>,
-            Without<RoomId>,
-            Without<TransitionTriggerTarget>,
-        ),
-    >,
-) {
-    collision_events.clear();
-    let Some((_, target_tf, child_of)) =
-        targets_q.iter().find(|(name, _, _)| name.as_str() == PLAYER_START_TARGET)
-    else {
-        return;
-    };
-    let Ok(room_tf) = rooms_q.get(child_of.parent()) else {
-        return;
-    };
-
-    let start_pos = room_tf.translation.xy() + target_tf.translation.xy();
-    for (player_entity, mut player_tf, mut velocity) in &mut player_q {
-        player_tf.translation.x = start_pos.x;
-        player_tf.translation.y = start_pos.y;
-        velocity.linear = Vec2::ZERO;
-        commands.entity(player_entity).remove::<NeedsPlayerStart>();
-    }
-
-    if let Ok(mut cam_tf) = camera_q.single_mut() {
-        cam_tf.translation.x = start_pos.x;
-        cam_tf.translation.y = start_pos.y;
-    }
-}
 
 fn handle_room_transitions(
     mut collision_events: MessageReader<CollisionEvent>,

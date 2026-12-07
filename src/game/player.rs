@@ -15,7 +15,6 @@ use crate::{
         animation::PlayerAnimation,
         collision_groups::{ENEMY, PLAYER, TRIGGER, WALL},
         movement::{CameraFollowTarget, MovementController},
-        scene::transition::NeedsPlayerStart,
     },
 };
 
@@ -30,8 +29,8 @@ pub(super) fn plugin(app: &mut App) {
         Update,
         record_player_input
             .in_set(AppSystems::RecordInput)
-            .in_set(PausableSystems)
-            .in_set(GameSystems),
+            .in_set(GameSystems)
+            .in_set(PausableSystems),
     );
 }
 
@@ -90,7 +89,6 @@ impl FromWorld for PlayerAssets {
     Name::new("Player"),
     InputMap<PlayerAction> = PlayerAction::input_map(),
     Transform,
-    NeedsPlayerStart,
     PlayerAnimation,
     CameraFollowTarget,
     MovementController,
