@@ -42,7 +42,7 @@ fn update_animation_movement(mut player_query: Query<(&MovementController, &mut 
         let animation_state = if controller.intent == Vec2::ZERO {
             PlayerAnimationState::Idling
         } else {
-            PlayerAnimationState::Walking(controller.intent)
+            PlayerAnimationState::Walking(FacingDirection::from_vec2(controller.intent))
         };
         animation.update_state(animation_state);
     }
@@ -75,12 +75,40 @@ fn trigger_step_sound_effect(
         let PlayerAnimationState::Walking(_) = animation.state else {
             continue;
         };
-        if animation.changed() && (animation.frame == 2 || animation.frame == 5) {
+        if animation.changed() && animation.frame == 2 {
             let rng = &mut rand::rng();
             let random_step = player_assets.steps.choose(rng).unwrap().clone();
             commands.spawn(sound_effect(random_step));
         }
     }
+}
+
+#[derive(Reflect, PartialEq, Eq, Default, Clone, Copy)]
+pub enum FacingDirection {
+    #[default]
+    Down,
+    Up,
+    Left,
+    Right,
+}
+
+impl FacingDirection {
+    pub fn from_vec2(dir: Vec2) -> Self {
+        match (dir.x.total_cmp(&0.0), dir.y.total_cmp(&0.0)) {
+            (_, Ordering::Less) => Self::Down,
+            (_, Ordering::Greater) => Self::Up,
+            (Ordering::Less, _) => Self::Left,
+            (Ordering::Greater, _) => Self::Right,
+            _ => Self::Down,
+        }
+    }
+}
+
+#[derive(Reflect, PartialEq, Eq, Default, Clone, Copy)]
+pub enum PlayerAnimationState {
+    #[default]
+    Idling,
+    Walking(FacingDirection),
 }
 
 /// Component that tracks player's animation state.
@@ -92,13 +120,6 @@ pub struct PlayerAnimation {
     frame: usize,
     state: PlayerAnimationState,
     changed: bool,
-}
-
-#[derive(Reflect, PartialEq, Default, Clone)]
-pub enum PlayerAnimationState {
-    #[default]
-    Idling,
-    Walking(Vec2),
 }
 
 impl PlayerAnimation {
@@ -119,7 +140,7 @@ impl PlayerAnimation {
         }
     }
 
-    fn walking(dir: Vec2) -> Self {
+    fn walking(dir: FacingDirection) -> Self {
         Self {
             timer: Timer::new(Self::WALKING_INTERVAL, TimerMode::Repeating),
             state: PlayerAnimationState::Walking(dir),
@@ -162,12 +183,11 @@ impl PlayerAnimation {
         match self.state {
             PlayerAnimationState::Idling => self.frame,
             PlayerAnimationState::Walking(dir) => {
-                let start = match (dir.x.total_cmp(&0.0), dir.y.total_cmp(&0.0)) {
-                    (_, Ordering::Less) => 0,
-                    (_, Ordering::Greater) => 9,
-                    (Ordering::Less, _) => 3,
-                    (Ordering::Greater, _) => 6,
-                    _ => 0,
+                let start = match dir {
+                    FacingDirection::Down => 0,
+                    FacingDirection::Left => 3,
+                    FacingDirection::Right => 6,
+                    FacingDirection::Up => 9,
                 };
                 start + self.frame
             }

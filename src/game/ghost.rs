@@ -15,12 +15,12 @@ use crate::{
         collision_groups::{ENEMY, PLAYER},
         movement::MovementController,
         player::{Player, Sanity},
-        scene::RoomId,
+        scene::{ROOM_CUSTOM_HALF_SIZE, RoomId},
     },
 };
 
 const GHOST_SPRITE_SIZE: u32 = 32;
-const ROOM_HALF_EXTENT: f32 = 512.0;
+const GHOST_CUSTOM_SIZE: u32 = GHOST_SPRITE_SIZE * PIXEL_SCALE;
 const DETECTION_RADIUS: f32 = 380.0;
 const WAYPOINT_REACH_DIST: f32 = 16.0;
 const CATCH_SANITY_LOSS: f32 = 25.0;
@@ -101,7 +101,10 @@ pub struct Ghost {
 }
 
 impl Ghost {
-    pub fn with_waypoints(spawn_position: Vec2, waypoints: Vec<Vec2>) -> Self {
+    pub fn with_waypoints(spawn_position: Vec2, mut waypoints: Vec<Vec2>) -> Self {
+        if waypoints.is_empty() {
+            waypoints.push(spawn_position);
+        }
         let mut timer = Timer::from_seconds(CATCH_COOLDOWN_SECS, TimerMode::Once);
         timer.finish();
         Self {
@@ -116,7 +119,7 @@ impl Ghost {
 
 impl Default for Ghost {
     fn default() -> Self {
-        Self::with_waypoints(Vec2::ZERO, Vec::new())
+        Self::with_waypoints(Vec2::ZERO, vec![Vec2::ZERO])
     }
 }
 
@@ -135,7 +138,7 @@ fn add_ghost_sprite(mut world: DeferredWorld, hooks: HookContext) {
             index: 0,
         },
     );
-    sprite.custom_size = Some(Vec2::splat(GHOST_SPRITE_SIZE as f32 * PIXEL_SCALE));
+    sprite.custom_size = Some(Vec2::splat(GHOST_CUSTOM_SIZE as f32));
     sprite.color = Color::srgba(1.0, 1.0, 1.0, 0.85);
 
     world.commands().entity(entity).insert(sprite);
@@ -170,7 +173,7 @@ fn update_ghost_ai(
             .and_then(|parent| rooms_q.get(parent.parent()).ok())
             .map(|room_gt| {
                 let offset = (player_world_pos - room_gt.translation().xy()).abs();
-                offset.x <= ROOM_HALF_EXTENT && offset.y <= ROOM_HALF_EXTENT
+                offset.x <= ROOM_CUSTOM_HALF_SIZE as f32 && offset.y <= ROOM_CUSTOM_HALF_SIZE as f32
             })
             .unwrap_or(false);
 
