@@ -233,15 +233,82 @@ fn world_to_parent_local<F: QueryFilter>(
     Some(parent_gt.affine().inverse().transform_point3(world_pos.extend(0.0)).xy())
 }
 
-pub(super) fn closest_room_to_camera<F: QueryFilter>(
-    rooms_q: &Query<(Entity, &Name, &GlobalTransform), F>,
+pub(super) fn closest_room_to_camera<'a, F: QueryFilter>(
+    rooms_q: &'a Query<(Entity, &Name, &GlobalTransform), F>,
     camera_gt: &GlobalTransform,
-) -> Option<(Entity, String)> {
+) -> Option<(Entity, &'a str)> {
     let cam_pos = camera_gt.translation().xy();
     rooms_q
         .iter()
         .min_by_key(|(_, _, gt)| gt.translation().xy().distance_squared(cam_pos) as i64)
-        .map(|(e, n, _)| (e, n.as_str().to_string()))
+        .map(|(e, n, _)| (e, n.as_str()))
+}
+
+pub(super) fn draw_room_selector<'a>(
+    commands: &mut Commands,
+    ui: &mut egui::Ui,
+    selected: Entity,
+    child_of: &ChildOf,
+    room_list: &[(Entity, &'a str)],
+    room_label: &str,
+) -> &'a str {
+    let current_room = child_of.parent();
+    let room_name = room_list
+        .iter()
+        .find(|(e, _)| *e == current_room)
+        .map(|(_, n)| *n)
+        .unwrap_or("Unknown");
+
+    egui::ComboBox::from_label(room_label)
+        .selected_text(room_name)
+        .show_ui(ui, |ui| {
+            for &(room_entity, name) in room_list {
+                if ui.selectable_label(room_entity == current_room, name).clicked()
+                    && room_entity != current_room
+                {
+                    commands.entity(selected).insert(ChildOf(room_entity));
+                }
+            }
+        });
+
+    room_name
+}
+
+pub(super) fn draw_cuboid_transform_inspector(
+    commands: &mut Commands,
+    ui: &mut egui::Ui,
+    selected: Entity,
+    child_of: &ChildOf,
+    transform: &mut Transform,
+    collider: &mut Collider,
+    room_list: &[(Entity, &str)],
+    room_label: &str,
+) {
+    draw_room_selector(commands, ui, selected, child_of, room_list, room_label);
+
+    ui.horizontal(|ui| {
+        ui.label("Pos X:");
+        ui.add(egui::DragValue::new(&mut transform.translation.x).speed(1.0));
+        ui.label("Pos Y:");
+        ui.add(egui::DragValue::new(&mut transform.translation.y).speed(1.0));
+    });
+
+    if let Some(mut cuboid) = collider.as_cuboid_mut() {
+        let mut half = cuboid.half_extents();
+        ui.horizontal(|ui| {
+            ui.label("Half W:");
+            let changed_width = ui
+                .add(egui::DragValue::new(&mut half.x).range(1.0..=4000.0).speed(1.0))
+                .changed();
+            ui.label("Half H:");
+            let changed_height = ui
+                .add(egui::DragValue::new(&mut half.y).range(1.0..=4000.0).speed(1.0))
+                .changed();
+            if changed_width || changed_height {
+                cuboid.set_half_extents(half);
+            }
+        });
+    }
 }
 
 pub fn select_target<T: Component>(
@@ -521,60 +588,6 @@ fn save_rooms_to_ron(
         }
     }
     state.status = Some(EditorStatus::Saved(saved_count));
-}
-
-pub(super) fn draw_cuboid_transform_inspector(
-    commands: &mut Commands,
-    ui: &mut egui::Ui,
-    selected: Entity,
-    child_of: &ChildOf,
-    transform: &mut Transform,
-    collider: &mut Collider,
-    room_list: &[(Entity, String)],
-    room_label: &str,
-) {
-    let current_room = child_of.parent();
-    let room_name = room_list
-        .iter()
-        .find(|(e, _)| *e == current_room)
-        .map(|(_, n)| n.as_str())
-        .unwrap_or("Unknown");
-
-    egui::ComboBox::from_label(room_label)
-        .selected_text(room_name)
-        .show_ui(ui, |ui| {
-            for (room_entity, name) in room_list {
-                if ui.selectable_label(*room_entity == current_room, name.as_str()).clicked()
-                    && *room_entity != current_room
-                {
-                    commands.entity(selected).insert(ChildOf(*room_entity));
-                }
-            }
-        });
-
-    ui.horizontal(|ui| {
-        ui.label("Pos X:");
-        ui.add(egui::DragValue::new(&mut transform.translation.x).speed(1.0));
-        ui.label("Pos Y:");
-        ui.add(egui::DragValue::new(&mut transform.translation.y).speed(1.0));
-    });
-
-    if let Some(mut cuboid) = collider.as_cuboid_mut() {
-        let mut half = cuboid.half_extents();
-        ui.horizontal(|ui| {
-            ui.label("Half W:");
-            let changed_width = ui
-                .add(egui::DragValue::new(&mut half.x).range(1.0..=4000.0).speed(1.0))
-                .changed();
-            ui.label("Half H:");
-            let changed_height = ui
-                .add(egui::DragValue::new(&mut half.y).range(1.0..=4000.0).speed(1.0))
-                .changed();
-            if changed_width || changed_height {
-                cuboid.set_half_extents(half);
-            }
-        });
-    }
 }
 
 pub(super) fn draw_checkbox_controls(

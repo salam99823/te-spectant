@@ -7,7 +7,8 @@ use crate::{
     AppSystems, MainCamera, PausableSystems,
     dev_tools::scene_editor::{
         EditorAction, EditorMode, EditorState, NoclipState, closest_room_to_camera,
-        cursor_world_pos, draw_checkbox_controls, draw_status_footer, world_to_parent_local,
+        cursor_world_pos, draw_checkbox_controls, draw_room_selector, draw_status_footer,
+        world_to_parent_local,
     },
     game::{GameSystems, ghost::Ghost, movement::MovementController, scene::RoomId},
     screens::Screen,
@@ -287,18 +288,18 @@ fn spawner_editor_ui(
     mut contexts: EguiContexts,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
-    let mut room_list: Vec<(Entity, String)> =
-        rooms_q.iter().map(|(e, n, _)| (e, n.as_str().to_string())).collect();
-    room_list.sort_by(|a, b| a.1.cmp(&b.1));
+    let mut room_list: Vec<(Entity, &str)> =
+        rooms_q.iter().map(|(e, n, _)| (e, n.as_str())).collect();
+    room_list.sort_by(|a, b| a.1.cmp(b.1));
 
     let active_room =
-        closest_room_to_camera(&rooms_q, &camera_q).or_else(|| room_list.first().cloned());
+        closest_room_to_camera(&rooms_q, &camera_q).or_else(|| room_list.first().copied());
 
     egui::Window::new("Ghost Spawner Editor (F4)").show(ctx, |ui| {
         draw_checkbox_controls(ui, &mut state, &mut noclip);
 
         if ui.button("+ New Ghost Spawner").clicked()
-            && let Some((spawn_room, _)) = &active_room
+            && let Some((spawn_room, _)) = active_room
         {
             let entity = commands
                 .spawn((
@@ -307,7 +308,7 @@ fn spawner_editor_ui(
                         vec![Vec2::new(-120.0, 0.0), Vec2::new(120.0, 0.0)],
                     ),
                     Transform::from_xyz(0.0, 0.0, 1.0),
-                    ChildOf(*spawn_room),
+                    ChildOf(spawn_room),
                 ))
                 .id();
             state.selected = Some(entity);
@@ -323,25 +324,14 @@ fn spawner_editor_ui(
             has_selection = true;
             ui.strong(format!("Selected Ghost: {selected:?}"));
 
-            let current_room = child_of.parent();
-            let room_name = room_list
-                .iter()
-                .find(|(e, _)| *e == current_room)
-                .map(|(_, n)| n.as_str())
-                .unwrap_or("Unknown");
-            egui::ComboBox::from_label("Owning Room")
-                .selected_text(room_name)
-                .show_ui(ui, |ui| {
-                    for (room_entity, r_name) in &room_list {
-                        if ui
-                            .selectable_label(*room_entity == current_room, r_name.as_str())
-                            .clicked()
-                            && *room_entity != current_room
-                        {
-                            commands.entity(selected).insert(ChildOf(*room_entity));
-                        }
-                    }
-                });
+            draw_room_selector(
+                &mut commands,
+                ui,
+                selected,
+                child_of,
+                &room_list,
+                "Owning Room",
+            );
 
             ui.horizontal(|ui| {
                 ui.label("Spawn X:");

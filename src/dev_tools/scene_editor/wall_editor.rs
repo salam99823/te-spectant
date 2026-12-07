@@ -47,25 +47,25 @@ fn wall_editor_ui(
     mut contexts: EguiContexts,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
-    let mut room_list: Vec<(Entity, String)> =
-        rooms_q.iter().map(|(e, n, _)| (e, n.as_str().to_string())).collect();
-    room_list.sort_by(|a, b| a.1.cmp(&b.1));
+    let mut room_list: Vec<(Entity, &str)> =
+        rooms_q.iter().map(|(e, n, _)| (e, n.as_str())).collect();
+    room_list.sort_by(|a, b| a.1.cmp(b.1));
 
     let active_room =
-        closest_room_to_camera(&rooms_q, &camera_q).or_else(|| room_list.first().cloned());
+        closest_room_to_camera(&rooms_q, &camera_q).or_else(|| room_list.first().copied());
 
     egui::Window::new("Wall Editor (F2)").show(ctx, |ui| {
         draw_checkbox_controls(ui, &mut state, &mut noclip);
 
         if ui.button("+ New Wall").clicked()
-            && let Some((spawn_room, _)) = &active_room
+            && let Some((spawn_room, _)) = active_room
         {
             let entity = commands
                 .spawn((
                     Wall,
                     Transform::default(),
                     Collider::cuboid(32.0, 32.0),
-                    ChildOf(*spawn_room),
+                    ChildOf(spawn_room),
                 ))
                 .id();
             state.selected = Some(entity);
