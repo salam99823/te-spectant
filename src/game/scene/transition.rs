@@ -13,32 +13,6 @@ use crate::{
 
 pub const PLAYER_START_TARGET: &str = "PlayerStart";
 
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct NeedsPlayerStart;
-
-#[derive(Component, Debug, Clone, Copy, Reflect, FromTemplate)]
-#[reflect(Component)]
-#[require(
-    Sensor,
-    ActiveEvents::COLLISION_EVENTS,
-    CollisionGroups::new(TRIGGER, PLAYER),
-    SolverGroups::new(TRIGGER, Group::NONE)
-)]
-pub struct TransitionTrigger(#[entities] pub Entity);
-
-#[derive(Component, Debug, Clone, Reflect)]
-#[reflect(Component)]
-pub struct TriggerTargetName(pub String);
-
-#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
-#[reflect(Component)]
-#[require(Transform, Visibility)]
-pub struct TransitionTriggerTarget;
-
-#[derive(Component, Debug, Clone)]
-#[component(immutable)]
-pub struct UnresolvedTargetMarker(pub String);
-
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(
         Update,
@@ -54,6 +28,34 @@ pub(super) fn plugin(app: &mut App) {
     );
 }
 
+#[derive(Component, Debug, Clone, Copy, Default)]
+#[component(immutable)]
+pub struct NeedsPlayerStart;
+
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
+pub struct TriggerTargetName(pub String);
+
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component)]
+#[require(Transform, Visibility)]
+#[component(immutable)]
+pub struct TransitionTriggerTarget;
+
+#[derive(Component, Debug, Clone)]
+#[component(immutable)]
+pub struct UnresolvedTargetMarker(pub String);
+
+#[derive(Component, Debug, Clone, Copy, Reflect, FromTemplate)]
+#[reflect(Component)]
+#[require(
+    Sensor,
+    ActiveEvents::COLLISION_EVENTS,
+    CollisionGroups::new(TRIGGER, PLAYER),
+    SolverGroups::new(TRIGGER, Group::NONE)
+)]
+pub struct TransitionTrigger(#[entities] pub Entity);
+
 fn place_player_at_start(
     mut commands: Commands,
     mut collision_events: MessageReader<CollisionEvent>,
@@ -62,10 +64,10 @@ fn place_player_at_start(
     mut player_q: Query<
         (Entity, &mut Transform, &mut Velocity),
         (
-            With<Player>,
             With<NeedsPlayerStart>,
-            Without<TransitionTriggerTarget>,
+            With<Player>,
             Without<RoomId>,
+            Without<TransitionTriggerTarget>,
         ),
     >,
     mut camera_q: Query<
@@ -73,15 +75,14 @@ fn place_player_at_start(
         (
             With<MainCamera>,
             Without<Player>,
-            Without<TransitionTriggerTarget>,
             Without<RoomId>,
+            Without<TransitionTriggerTarget>,
         ),
     >,
 ) {
     collision_events.clear();
-    let Some((_, target_tf, child_of)) = targets_q
-        .iter()
-        .find(|(name, _, _)| name.as_str() == PLAYER_START_TARGET)
+    let Some((_, target_tf, child_of)) =
+        targets_q.iter().find(|(name, _, _)| name.as_str() == PLAYER_START_TARGET)
     else {
         return;
     };
@@ -132,9 +133,8 @@ fn handle_room_transitions(
         let Ok(target_gt) = target_query.get(target_entity) else {
             continue;
         };
-        player_transform.translation = target_gt
-            .translation()
-            .with_z(player_transform.translation.z);
+        player_transform.translation =
+            target_gt.translation().with_z(player_transform.translation.z);
         player_velocity.linear = Vec2::ZERO;
     }
 }

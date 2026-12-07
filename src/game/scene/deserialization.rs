@@ -6,19 +6,19 @@ use bevy::{
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WallConfig {
     pub half_extents: Vec2,
     pub position: Vec2,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TriggerTargetConfig {
     pub name: String,
     pub position: Vec2,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TriggerConfig {
     pub name: String,
     pub target_name: String,
@@ -26,14 +26,14 @@ pub struct TriggerConfig {
     pub position: Vec2,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GhostSpawnerConfig {
     pub position: Vec2,
     #[serde(default)]
     pub waypoints: Vec<Vec2>,
 }
 
-#[derive(Asset, TypePath, Serialize, Deserialize, Clone, Debug)]
+#[derive(Asset, Debug, Clone, TypePath, Serialize, Deserialize)]
 pub struct RoomConfig {
     pub name: String,
     pub image_path: String,
@@ -45,7 +45,7 @@ pub struct RoomConfig {
     pub ghost_spawners: Vec<GhostSpawnerConfig>,
 }
 
-#[derive(Asset, TypePath, Serialize, Deserialize, Clone, Debug)]
+#[derive(Asset, Debug, Clone, TypePath, Serialize, Deserialize)]
 pub struct MansionConfig {
     pub rooms: Vec<String>,
 }
@@ -53,18 +53,11 @@ pub struct MansionConfig {
 #[derive(Default, TypePath)]
 pub struct MansionRonLoader;
 
-#[derive(Debug, Error)]
-pub enum LoaderError {
-    #[error("IO error: {0}")]
-    Io(#[from] std::io::Error),
-    #[error("RON error: {0}")]
-    Ron(#[from] ron::error::SpannedError),
-}
-
 impl AssetLoader for MansionRonLoader {
     type Asset = MansionConfig;
-    type Settings = ();
     type Error = LoaderError;
+    type Settings = ();
+
     async fn load(
         &self,
         r: &mut dyn Reader,
@@ -76,17 +69,28 @@ impl AssetLoader for MansionRonLoader {
         let c: MansionConfig = ron::de::from_bytes(&b)?;
         Ok(c)
     }
+
     fn extensions(&self) -> &[&str] {
         &["mansion.ron"]
     }
 }
 
+#[derive(Debug, Error)]
+pub enum LoaderError {
+    #[error("IO error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("RON error: {0}")]
+    Ron(#[from] ron::error::SpannedError),
+}
+
 #[derive(Default, TypePath)]
 pub struct RoomRonLoader;
+
 impl AssetLoader for RoomRonLoader {
     type Asset = RoomConfig;
-    type Settings = ();
     type Error = LoaderError;
+    type Settings = ();
+
     async fn load(
         &self,
         r: &mut dyn Reader,
@@ -98,6 +102,7 @@ impl AssetLoader for RoomRonLoader {
         let c: RoomConfig = ron::de::from_bytes(&b)?;
         Ok(c)
     }
+
     fn extensions(&self) -> &[&str] {
         &["room.ron", "ron"]
     }

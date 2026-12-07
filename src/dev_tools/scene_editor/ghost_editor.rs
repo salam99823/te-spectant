@@ -13,13 +13,6 @@ use crate::{
     screens::Screen,
 };
 
-#[derive(Resource, Default)]
-struct SpawnerEditorState {
-    selected_waypoint: Option<(Entity, usize)>,
-    dragging_waypoint: bool,
-    drag_offset: Vec2,
-}
-
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<SpawnerEditorState>()
         .add_systems(
@@ -51,6 +44,13 @@ pub(super) fn plugin(app: &mut App) {
         );
 }
 
+#[derive(Resource, Default)]
+struct SpawnerEditorState {
+    selected_waypoint: Option<(Entity, usize)>,
+    dragging_waypoint: bool,
+    drag_offset: Vec2,
+}
+
 fn reset_ghosts_to_spawn(
     mut ghosts_q: Query<(
         &mut Transform,
@@ -73,9 +73,9 @@ fn pick_spawner_or_waypoint(
     action: Single<&ActionState<EditorAction>>,
     window: Single<&Window, With<PrimaryWindow>>,
     camera_q: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
-    mut contexts: EguiContexts,
     ghosts_q: Query<(Entity, &Transform, &GlobalTransform, &Ghost, &ChildOf)>,
     rooms_q: Query<&GlobalTransform, (With<RoomId>, Without<Ghost>)>,
+    mut contexts: EguiContexts,
 ) {
     if action.just_released(&EditorAction::SelectOrDrag) {
         state.dragging = false;
@@ -101,7 +101,7 @@ fn pick_spawner_or_waypoint(
         let Ok(room_gt) = rooms_q.get(child_of.parent()) else {
             continue;
         };
-        let Some(local_cursor) = world_to_parent_local(world_cursor, child_of.parent(), &rooms_q)
+        let Some(local_cursor) = world_to_parent_local(&rooms_q, world_cursor, child_of.parent())
         else {
             continue;
         };
@@ -125,7 +125,7 @@ fn pick_spawner_or_waypoint(
     for (ghost_entity, transform, ghost_gt, _, child_of) in &ghosts_q {
         if ghost_gt.translation().xy().distance(world_cursor) <= 32.0 {
             let Some(local_cursor) =
-                world_to_parent_local(world_cursor, child_of.parent(), &rooms_q)
+                world_to_parent_local(&rooms_q, world_cursor, child_of.parent())
             else {
                 continue;
             };
@@ -153,7 +153,7 @@ fn drag_spawner_or_waypoint(
     if sp_state.dragging_waypoint
         && let Some((ghost_entity, idx)) = sp_state.selected_waypoint
         && let Ok((_, mut ghost, child_of)) = ghosts_q.get_mut(ghost_entity)
-        && let Some(local_cursor) = world_to_parent_local(world_cursor, child_of.parent(), &rooms_q)
+        && let Some(local_cursor) = world_to_parent_local(&rooms_q, world_cursor, child_of.parent())
         && let Some(wp) = ghost.waypoints.get_mut(idx)
     {
         let mut pos = local_cursor + sp_state.drag_offset;
@@ -167,7 +167,7 @@ fn drag_spawner_or_waypoint(
     if state.dragging
         && let Some(ghost_entity) = state.selected
         && let Ok((mut transform, mut ghost, child_of)) = ghosts_q.get_mut(ghost_entity)
-        && let Some(local_cursor) = world_to_parent_local(world_cursor, child_of.parent(), &rooms_q)
+        && let Some(local_cursor) = world_to_parent_local(&rooms_q, world_cursor, child_of.parent())
     {
         let mut pos = local_cursor + state.drag_offset;
         if state.snap_to_grid && state.grid_size != 0.0 {
@@ -227,9 +227,9 @@ fn nudge_spawner_or_waypoint(
 fn draw_spawner_gizmos(
     state: Res<EditorState>,
     sp_state: Res<SpawnerEditorState>,
-    mut gizmos: Gizmos,
     ghosts_q: Query<(Entity, &GlobalTransform, &Ghost, &ChildOf)>,
     rooms_q: Query<&GlobalTransform, (With<RoomId>, Without<Ghost>)>,
+    mut gizmos: Gizmos,
 ) {
     for (ghost_entity, ghost_gt, ghost, child_of) in &ghosts_q {
         let Ok(room_gt) = rooms_q.get(child_of.parent()) else {
@@ -277,24 +277,22 @@ fn draw_spawner_gizmos(
 }
 
 fn spawner_editor_ui(
-    mut contexts: EguiContexts,
+    mut commands: Commands,
     mut state: ResMut<EditorState>,
     mut sp_state: ResMut<SpawnerEditorState>,
     mut noclip: ResMut<NoclipState>,
     camera_q: Single<&GlobalTransform, With<MainCamera>>,
     mut ghosts_q: Query<(&mut Transform, &mut Ghost, &ChildOf)>,
     rooms_q: Query<(Entity, &Name, &GlobalTransform), (With<RoomId>, Without<Ghost>)>,
-    mut commands: Commands,
+    mut contexts: EguiContexts,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
-    let mut room_list: Vec<(Entity, String)> = rooms_q
-        .iter()
-        .map(|(e, n, _)| (e, n.as_str().to_string()))
-        .collect();
+    let mut room_list: Vec<(Entity, String)> =
+        rooms_q.iter().map(|(e, n, _)| (e, n.as_str().to_string())).collect();
     room_list.sort_by(|a, b| a.1.cmp(&b.1));
 
     let active_room =
-        closest_room_to_camera(&camera_q, &rooms_q).or_else(|| room_list.first().cloned());
+        closest_room_to_camera(&rooms_q, &camera_q).or_else(|| room_list.first().cloned());
 
     egui::Window::new("Ghost Spawner Editor (F4)").show(ctx, |ui| {
         draw_checkbox_controls(ui, &mut state, &mut noclip);
@@ -357,12 +355,9 @@ fn spawner_editor_ui(
             ui.horizontal(|ui| {
                 ui.strong("Patrol Waypoints");
                 if ui.button("+ Add Waypoint").clicked() {
-                    let offset = ghost
-                        .waypoints
-                        .last()
-                        .copied()
-                        .unwrap_or(transform.translation.xy())
-                        + Vec2::new(64.0, 0.0);
+                    let offset =
+                        ghost.waypoints.last().copied().unwrap_or(transform.translation.xy())
+                            + Vec2::new(64.0, 0.0);
                     ghost.waypoints.push(offset);
                     sp_state.selected_waypoint = Some((selected, ghost.waypoints.len() - 1));
                 }
@@ -373,10 +368,7 @@ fn spawner_editor_ui(
             for (idx, wp) in ghost.waypoints.iter_mut().enumerate() {
                 ui.horizontal(|ui| {
                     let is_wp_selected = sp_state.selected_waypoint == Some((selected, idx));
-                    if ui
-                        .selectable_label(is_wp_selected, format!("#{idx}"))
-                        .clicked()
-                    {
+                    if ui.selectable_label(is_wp_selected, format!("#{idx}")).clicked() {
                         sp_state.selected_waypoint = Some((selected, idx));
                     }
                     ui.add(egui::DragValue::new(&mut wp.x).speed(1.0).prefix("X: "));

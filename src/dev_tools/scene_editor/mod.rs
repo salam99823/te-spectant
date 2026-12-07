@@ -27,105 +27,6 @@ mod ghost_editor;
 mod trigger_editor;
 mod wall_editor;
 
-#[derive(Resource, Default)]
-pub struct NoclipState {
-    pub enabled: bool,
-}
-
-#[derive(Copy, Clone, Debug)]
-pub enum EditorStatus {
-    Saved(u32),
-    Duplicated,
-    Deleted,
-}
-
-impl std::fmt::Display for EditorStatus {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Saved(n) => write!(f, "Saved {n} room file(s) to disk!"),
-            Self::Duplicated => write!(f, "Duplicated entity"),
-            Self::Deleted => write!(f, "Deleted entity"),
-        }
-    }
-}
-
-#[derive(Resource)]
-pub struct EditorState {
-    selected: Option<Entity>,
-    drag_offset: Vec2,
-    dragging: bool,
-    snap_to_grid: bool,
-    grid_size: f32,
-    status: Option<EditorStatus>,
-}
-
-impl Default for EditorState {
-    fn default() -> Self {
-        Self {
-            selected: None,
-            drag_offset: Vec2::ZERO,
-            dragging: false,
-            snap_to_grid: false,
-            grid_size: 5.0,
-            status: None,
-        }
-    }
-}
-
-#[derive(States, Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]
-pub enum EditorMode {
-    #[default]
-    None,
-    Wall,
-    Trigger,
-    Ghost,
-}
-
-#[derive(Actionlike, PartialEq, Eq, Clone, Copy, Hash, Debug, Reflect)]
-pub enum EditorAction {
-    SwitchWallEditor,
-    SwitchTriggerEditor,
-    SwitchGhostEditor,
-
-    SelectOrDrag,
-    NudgeUp,
-    NudgeDown,
-    NudgeLeft,
-    NudgeRight,
-    FastNudge,
-    Duplicate,
-    Delete,
-    Save,
-
-    ToggleNoclip,
-}
-
-impl EditorAction {
-    fn input_map() -> InputMap<Self> {
-        InputMap::default()
-            .with(Self::SwitchWallEditor, KeyCode::F2)
-            .with(Self::SwitchTriggerEditor, KeyCode::F3)
-            .with(Self::SwitchGhostEditor, KeyCode::F4)
-            .with(Self::ToggleNoclip, KeyCode::F5)
-            .with(Self::SelectOrDrag, MouseButton::Left)
-            .with(Self::NudgeUp, KeyCode::ArrowUp)
-            .with(Self::NudgeDown, KeyCode::ArrowDown)
-            .with(Self::NudgeLeft, KeyCode::ArrowLeft)
-            .with(Self::NudgeRight, KeyCode::ArrowRight)
-            .with(Self::FastNudge, KeyCode::ShiftLeft)
-            .with(
-                Self::Duplicate,
-                ButtonlikeChord::modified(ModifierKey::Control, KeyCode::KeyC),
-            )
-            .with(Self::Delete, KeyCode::Delete)
-            .with(Self::Delete, KeyCode::Backspace)
-            .with(
-                Self::Save,
-                ButtonlikeChord::modified(ModifierKey::Control, KeyCode::KeyS),
-            )
-    }
-}
-
 pub(super) fn plugin(app: &mut App) {
     app.init_state::<EditorMode>()
         .init_resource::<EditorState>()
@@ -182,6 +83,105 @@ pub(super) fn plugin(app: &mut App) {
         );
 }
 
+#[derive(Resource, Default)]
+pub struct NoclipState {
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum EditorStatus {
+    Saved(u32),
+    Duplicated,
+    Deleted,
+}
+
+impl std::fmt::Display for EditorStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Saved(n) => write!(f, "Saved {n} room file(s) to disk!"),
+            Self::Duplicated => write!(f, "Duplicated entity"),
+            Self::Deleted => write!(f, "Deleted entity"),
+        }
+    }
+}
+
+#[derive(Resource)]
+pub struct EditorState {
+    selected: Option<Entity>,
+    drag_offset: Vec2,
+    dragging: bool,
+    snap_to_grid: bool,
+    grid_size: f32,
+    status: Option<EditorStatus>,
+}
+
+impl Default for EditorState {
+    fn default() -> Self {
+        Self {
+            selected: None,
+            drag_offset: Vec2::ZERO,
+            dragging: false,
+            snap_to_grid: false,
+            grid_size: 5.0,
+            status: None,
+        }
+    }
+}
+
+#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum EditorMode {
+    #[default]
+    None,
+    Wall,
+    Trigger,
+    Ghost,
+}
+
+#[derive(Actionlike, Debug, Clone, Copy, PartialEq, Eq, Hash, Reflect)]
+pub enum EditorAction {
+    SwitchWallEditor,
+    SwitchTriggerEditor,
+    SwitchGhostEditor,
+
+    SelectOrDrag,
+    NudgeUp,
+    NudgeDown,
+    NudgeLeft,
+    NudgeRight,
+    FastNudge,
+    Duplicate,
+    Delete,
+    Save,
+
+    ToggleNoclip,
+}
+
+impl EditorAction {
+    fn input_map() -> InputMap<Self> {
+        InputMap::default()
+            .with(Self::SwitchWallEditor, KeyCode::F2)
+            .with(Self::SwitchTriggerEditor, KeyCode::F3)
+            .with(Self::SwitchGhostEditor, KeyCode::F4)
+            .with(Self::ToggleNoclip, KeyCode::F5)
+            .with(Self::SelectOrDrag, MouseButton::Left)
+            .with(Self::NudgeUp, KeyCode::ArrowUp)
+            .with(Self::NudgeDown, KeyCode::ArrowDown)
+            .with(Self::NudgeLeft, KeyCode::ArrowLeft)
+            .with(Self::NudgeRight, KeyCode::ArrowRight)
+            .with(Self::FastNudge, KeyCode::ShiftLeft)
+            .with(
+                Self::Duplicate,
+                ButtonlikeChord::modified(ModifierKey::Control, KeyCode::KeyC),
+            )
+            .with(Self::Delete, KeyCode::Delete)
+            .with(Self::Delete, KeyCode::Backspace)
+            .with(
+                Self::Save,
+                ButtonlikeChord::modified(ModifierKey::Control, KeyCode::KeyS),
+            )
+    }
+}
+
 fn toggle_noclip(mut noclip: ResMut<NoclipState>) {
     noclip.enabled = !noclip.enabled;
 }
@@ -225,23 +225,17 @@ fn cursor_world_pos(
 }
 
 fn world_to_parent_local<F: QueryFilter>(
+    transforms_q: &Query<&GlobalTransform, F>,
     world_pos: Vec2,
     parent: Entity,
-    transforms_q: &Query<&GlobalTransform, F>,
 ) -> Option<Vec2> {
     let parent_gt = transforms_q.get(parent).ok()?;
-    Some(
-        parent_gt
-            .affine()
-            .inverse()
-            .transform_point3(world_pos.extend(0.0))
-            .xy(),
-    )
+    Some(parent_gt.affine().inverse().transform_point3(world_pos.extend(0.0)).xy())
 }
 
 pub(super) fn closest_room_to_camera<F: QueryFilter>(
-    camera_gt: &GlobalTransform,
     rooms_q: &Query<(Entity, &Name, &GlobalTransform), F>,
+    camera_gt: &GlobalTransform,
 ) -> Option<(Entity, String)> {
     let cam_pos = camera_gt.translation().xy();
     rooms_q
@@ -255,7 +249,6 @@ pub fn select_target<T: Component>(
     action: Single<&ActionState<EditorAction>>,
     window: Single<&Window, With<PrimaryWindow>>,
     camera_q: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
-    mut contexts: EguiContexts,
     targets_q: Query<
         (
             Entity,
@@ -267,6 +260,7 @@ pub fn select_target<T: Component>(
         With<T>,
     >,
     parent_gt_q: Query<&GlobalTransform, Without<T>>,
+    mut contexts: EguiContexts,
 ) {
     if action.just_released(&EditorAction::SelectOrDrag) {
         state.dragging = false;
@@ -296,18 +290,15 @@ pub fn select_target<T: Component>(
             .map(|c| c.half_extents())
             .unwrap_or(Vec2::splat(16.0));
 
-        let target_local = target_gt
-            .affine()
-            .inverse()
-            .transform_point3(world_cursor.extend(0.0))
-            .xy();
+        let target_local =
+            target_gt.affine().inverse().transform_point3(world_cursor.extend(0.0)).xy();
 
         let offset = target_local.abs();
         let area = half.x * half.y;
 
         if offset.x <= half.x && offset.y <= half.y && area < best_area {
             let Some(parent_local_cursor) =
-                world_to_parent_local(world_cursor, child_of.parent(), &parent_gt_q)
+                world_to_parent_local(&parent_gt_q, world_cursor, child_of.parent())
             else {
                 continue;
             };
@@ -340,7 +331,7 @@ pub fn drag_selected<T: Component>(
         return;
     };
     let Some(parent_local_cursor) =
-        world_to_parent_local(world_cursor, child_of.parent(), &parent_gt_q)
+        world_to_parent_local(&parent_gt_q, world_cursor, child_of.parent())
     else {
         return;
     };
@@ -432,9 +423,9 @@ fn delete_selected(mut commands: Commands, mut state: ResMut<EditorState>) {
 
 pub fn draw_selection_gizmo<T: Component>(
     state: Res<EditorState>,
-    mut gizmos: Gizmos,
     targets_q: Query<(&Transform, &Collider, &ChildOf), With<T>>,
     parent_gt_q: Query<&GlobalTransform, Without<T>>,
+    mut gizmos: Gizmos,
 ) {
     let Some(selected) = state.selected else {
         return;
@@ -459,13 +450,13 @@ pub fn draw_selection_gizmo<T: Component>(
 
 fn save_rooms_to_ron(
     mut state: ResMut<EditorState>,
+    mut room_assets: ResMut<Assets<RoomConfig>>,
+    asset_server: Res<AssetServer>,
     rooms_q: Query<(&RoomId, &Children)>,
     walls_q: Query<(&Transform, &Collider), With<Wall>>,
     triggers_q: Query<(&Name, &Transform, &Collider, &TriggerTargetName), With<TransitionTrigger>>,
     targets_q: Query<(&Name, &Transform), With<TransitionTriggerTarget>>,
     ghosts_q: Query<(&Transform, &Ghost)>,
-    mut room_assets: ResMut<Assets<RoomConfig>>,
-    asset_server: Res<AssetServer>,
 ) {
     let pretty = ron::ser::PrettyConfig::new()
         .depth_limit(3)
@@ -483,10 +474,8 @@ fn save_rooms_to_ron(
             .iter()
             .filter_map(|child| walls_q.get(child).ok())
             .map(|(transform, collider)| {
-                let half = collider
-                    .as_cuboid()
-                    .map(|c| c.half_extents())
-                    .unwrap_or(Vec2::splat(10.0));
+                let half =
+                    collider.as_cuboid().map(|c| c.half_extents()).unwrap_or(Vec2::splat(10.0));
                 WallConfig {
                     half_extents: half.round(),
                     position: transform.translation.xy().round(),
@@ -497,10 +486,8 @@ fn save_rooms_to_ron(
             .iter()
             .filter_map(|child| triggers_q.get(child).ok())
             .map(|(name, transform, collider, target)| {
-                let half = collider
-                    .as_cuboid()
-                    .map(|c| c.half_extents())
-                    .unwrap_or(Vec2::splat(10.0));
+                let half =
+                    collider.as_cuboid().map(|c| c.half_extents()).unwrap_or(Vec2::splat(10.0));
                 TriggerConfig {
                     name: name.as_str().to_string(),
                     target_name: target.0.clone(),
@@ -537,8 +524,8 @@ fn save_rooms_to_ron(
 }
 
 pub(super) fn draw_cuboid_transform_inspector(
-    ui: &mut egui::Ui,
     commands: &mut Commands,
+    ui: &mut egui::Ui,
     selected: Entity,
     child_of: &ChildOf,
     transform: &mut Transform,
@@ -557,9 +544,7 @@ pub(super) fn draw_cuboid_transform_inspector(
         .selected_text(room_name)
         .show_ui(ui, |ui| {
             for (room_entity, name) in room_list {
-                if ui
-                    .selectable_label(*room_entity == current_room, name.as_str())
-                    .clicked()
+                if ui.selectable_label(*room_entity == current_room, name.as_str()).clicked()
                     && *room_entity != current_room
                 {
                     commands.entity(selected).insert(ChildOf(*room_entity));
@@ -579,19 +564,11 @@ pub(super) fn draw_cuboid_transform_inspector(
         ui.horizontal(|ui| {
             ui.label("Half W:");
             let changed_width = ui
-                .add(
-                    egui::DragValue::new(&mut half.x)
-                        .range(1.0..=4000.0)
-                        .speed(1.0),
-                )
+                .add(egui::DragValue::new(&mut half.x).range(1.0..=4000.0).speed(1.0))
                 .changed();
             ui.label("Half H:");
             let changed_height = ui
-                .add(
-                    egui::DragValue::new(&mut half.y)
-                        .range(1.0..=4000.0)
-                        .speed(1.0),
-                )
+                .add(egui::DragValue::new(&mut half.y).range(1.0..=4000.0).speed(1.0))
                 .changed();
             if changed_width || changed_height {
                 cuboid.set_half_extents(half);

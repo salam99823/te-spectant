@@ -22,9 +22,6 @@ use crate::{
     screens::Screen,
 };
 
-#[derive(Component)]
-pub struct TriggerEditorSelectable;
-
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(
         Update,
@@ -49,13 +46,17 @@ pub(super) fn plugin(app: &mut App) {
     );
 }
 
+#[derive(Component)]
+#[component(immutable)]
+pub struct TriggerEditorSelectable;
+
 fn tag_trigger_editor_entities(
     mut commands: Commands,
     untagged_q: Query<
         Entity,
         (
-            Or<(With<TransitionTrigger>, With<TransitionTriggerTarget>)>,
             Without<TriggerEditorSelectable>,
+            Or<(With<TransitionTrigger>, With<TransitionTriggerTarget>)>,
         ),
     >,
 ) {
@@ -66,12 +67,12 @@ fn tag_trigger_editor_entities(
 
 fn draw_trigger_and_target_gizmos(
     state: Res<EditorState>,
-    mut gizmos: Gizmos,
     triggers_q: Query<
         (Entity, &TransitionTrigger, &GlobalTransform, &Collider),
         With<TransitionTrigger>,
     >,
     targets_q: Query<(Entity, &GlobalTransform), With<TransitionTriggerTarget>>,
+    mut gizmos: Gizmos,
 ) {
     for (entity, target_gt) in &targets_q {
         let pos = target_gt.translation().xy();
@@ -121,7 +122,7 @@ fn draw_trigger_and_target_gizmos(
 }
 
 fn trigger_editor_ui(
-    mut contexts: EguiContexts,
+    mut commands: Commands,
     mut state: ResMut<EditorState>,
     mut noclip: ResMut<NoclipState>,
     camera_q: Single<&GlobalTransform, With<MainCamera>>,
@@ -148,18 +149,16 @@ fn trigger_editor_ui(
             Without<TransitionTriggerTarget>,
         ),
     >,
-    mut commands: Commands,
+    mut contexts: EguiContexts,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
 
-    let mut room_list: Vec<(Entity, String)> = rooms_q
-        .iter()
-        .map(|(e, n, _)| (e, n.as_str().to_string()))
-        .collect();
+    let mut room_list: Vec<(Entity, String)> =
+        rooms_q.iter().map(|(e, n, _)| (e, n.as_str().to_string())).collect();
     room_list.sort_by(|a, b| a.1.cmp(&b.1));
 
     let active_room =
-        closest_room_to_camera(&camera_q, &rooms_q).or_else(|| room_list.first().cloned());
+        closest_room_to_camera(&rooms_q, &camera_q).or_else(|| room_list.first().cloned());
 
     let mut target_entries: Vec<(String, String)> = targets_q
         .iter()
@@ -252,9 +251,7 @@ fn trigger_editor_ui(
                         }
                     });
                 if target_changed {
-                    commands
-                        .entity(selected)
-                        .insert(UnresolvedTargetMarker(target_name.0.clone()));
+                    commands.entity(selected).insert(UnresolvedTargetMarker(target_name.0.clone()));
                 }
 
                 if let Some((_, dest_room)) =
@@ -275,8 +272,8 @@ fn trigger_editor_ui(
                 }
 
                 draw_cuboid_transform_inspector(
-                    ui,
                     &mut commands,
+                    ui,
                     selected,
                     child_of,
                     &mut transform,
@@ -333,9 +330,9 @@ fn trigger_editor_ui(
                     apply_target_rename(PLAYER_START_TARGET.to_string());
                 }
 
-                egui::ComboBox::from_label("Owning Room")
-                    .selected_text(room_name)
-                    .show_ui(ui, |ui| {
+                egui::ComboBox::from_label("Owning Room").selected_text(room_name).show_ui(
+                    ui,
+                    |ui| {
                         for (room_entity, r_name) in &room_list {
                             if ui
                                 .selectable_label(*room_entity == current_room, r_name.as_str())
@@ -345,7 +342,8 @@ fn trigger_editor_ui(
                                 commands.entity(selected).insert(ChildOf(*room_entity));
                             }
                         }
-                    });
+                    },
+                );
 
                 ui.horizontal(|ui| {
                     ui.label("Pos X:");

@@ -29,41 +29,6 @@ pub const ROOM_SPRITE_SIZE: u32 = 256;
 pub const ROOM_CUSTOM_SIZE: u32 = ROOM_SPRITE_SIZE * PIXEL_SCALE;
 pub const ROOM_CUSTOM_HALF_SIZE: u32 = ROOM_CUSTOM_SIZE / 2;
 
-#[derive(Resource)]
-pub struct CurrentMansionLoad {
-    pub mansion_handle: Handle<MansionConfig>,
-    pub room_handles: Vec<Handle<RoomConfig>>,
-    /// Scene root
-    pub spawned_root: Option<Entity>,
-}
-
-#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
-#[reflect(Component)]
-#[require(
-    Name::new("Wall"),
-    Transform,
-    Visibility,
-    CollisionGroups::new(WALL, PLAYER),
-    SolverGroups::new(WALL, PLAYER)
-)]
-#[component(immutable)]
-pub struct Wall;
-
-#[derive(Component, Debug, Clone, Copy, Default, Deref, DerefMut)]
-#[require(Transform, Visibility)]
-#[component(immutable)]
-pub struct RoomId(pub AssetId<RoomConfig>);
-
-#[derive(Component, Debug, Clone, Copy, Default)]
-#[require(
-    Name::new("Scene"),
-    Transform,
-    Visibility,
-    DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
-)]
-#[component(immutable)]
-pub struct RootMarker;
-
 pub(super) fn plugin(app: &mut App) {
     app.add_plugins((transition::plugin,));
 
@@ -82,6 +47,41 @@ pub(super) fn plugin(app: &mut App) {
     );
     app.add_systems(OnEnter(Screen::Gameplay), spawn_root);
 }
+
+#[derive(Resource)]
+pub struct CurrentMansionLoad {
+    pub mansion_handle: Handle<MansionConfig>,
+    pub room_handles: Vec<Handle<RoomConfig>>,
+    /// Scene root
+    pub spawned_root: Option<Entity>,
+}
+
+#[derive(Component, Deref, DerefMut, Debug, Clone, Copy, Default)]
+#[require(Transform, Visibility)]
+#[component(immutable)]
+pub struct RoomId(pub AssetId<RoomConfig>);
+
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component)]
+#[require(
+    Name::new("Wall"),
+    Transform,
+    Visibility,
+    CollisionGroups::new(WALL, PLAYER),
+    SolverGroups::new(WALL, PLAYER)
+)]
+#[component(immutable)]
+pub struct Wall;
+
+#[derive(Component, Debug, Clone, Copy, Default)]
+#[require(
+    Name::new("Scene"),
+    Transform,
+    Visibility,
+    DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
+)]
+#[component(immutable)]
+pub struct RootMarker;
 
 pub fn spawn_root(mut commands: Commands, asset_server: Res<AssetServer>) {
     let mansion_handle = asset_server.load::<MansionConfig>("scenes/mansion.ron");
@@ -107,9 +107,7 @@ fn load_mansion_handles(
     };
 
     for room_path in &mansion.rooms {
-        state
-            .room_handles
-            .push(asset_server.load::<RoomConfig>(room_path));
+        state.room_handles.push(asset_server.load::<RoomConfig>(room_path));
     }
 }
 

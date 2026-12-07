@@ -15,10 +15,10 @@ pub(super) fn plugin(app: &mut App) {
     );
 }
 
-fn reset_camera_position(mut camera: Single<&mut Transform, With<MainCamera>>) {
-    camera.translation.x = 0.0;
-    camera.translation.y = 0.0;
-}
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
+pub struct CameraFollowTarget;
 
 /// These are the movement parameters for our character controller.
 /// For now, this is only used for a single player, but it could power NPCs or
@@ -55,6 +55,11 @@ impl Default for MovementController {
     }
 }
 
+fn reset_camera_position(mut camera: Single<&mut Transform, With<MainCamera>>) {
+    camera.translation.x = 0.0;
+    camera.translation.y = 0.0;
+}
+
 fn apply_movement(
     time: Res<Time>,
     mut movement_query: Query<(
@@ -76,10 +81,6 @@ fn apply_movement(
         external_force.force = acceleration * mass_properties.get().mass;
     }
 }
-
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect)]
-#[reflect(Component)]
-pub struct CameraFollowTarget;
 
 pub fn camera_follow_system(
     time: Res<Time>,

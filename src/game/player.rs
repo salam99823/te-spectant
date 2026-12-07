@@ -22,23 +22,18 @@ use crate::{
 pub const PLAYER_SPRITE_SIZE: u32 = 32;
 pub const PLAYER_CUSTOM_SIZE: u32 = PLAYER_SPRITE_SIZE * PIXEL_SCALE;
 
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect, FromTemplate)]
-#[reflect(Component)]
-#[require(
-    Name::new("Player"),
-    InputMap<PlayerAction> = PlayerAction::input_map(),
-    Transform,
-    NeedsPlayerStart,
-    PlayerAnimation,
-    CameraFollowTarget,
-    MovementController,
-    Sanity,
-    RigidBody::Dynamic,
-    CollisionGroups::new(PLAYER, WALL | ENEMY | TRIGGER),
-    Collider::capsule_y(12.0, 36.0),
-)]
-#[component(on_add = add_sprite)]
-pub struct Player;
+pub(super) fn plugin(app: &mut App) {
+    app.load_resource::<PlayerAssets>();
+    app.add_plugins((InputManagerPlugin::<PlayerAction>::default(),));
+
+    app.add_systems(
+        Update,
+        record_player_input
+            .in_set(AppSystems::RecordInput)
+            .in_set(PausableSystems)
+            .in_set(GameSystems),
+    );
+}
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Reflect)]
 #[reflect(Component)]
@@ -56,7 +51,7 @@ impl Default for Sanity {
     }
 }
 
-#[derive(Actionlike, PartialEq, Eq, Clone, Copy, Hash, Debug, Reflect)]
+#[derive(Actionlike, Debug, Clone, Copy, PartialEq, Eq, Hash, Reflect)]
 pub enum PlayerAction {
     #[actionlike(DualAxis)]
     Move,
@@ -89,18 +84,24 @@ impl FromWorld for PlayerAssets {
     }
 }
 
-pub(super) fn plugin(app: &mut App) {
-    app.load_resource::<PlayerAssets>();
-    app.add_plugins((InputManagerPlugin::<PlayerAction>::default(),));
-
-    app.add_systems(
-        Update,
-        record_player_input
-            .in_set(AppSystems::RecordInput)
-            .in_set(PausableSystems)
-            .in_set(GameSystems),
-    );
-}
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect, FromTemplate)]
+#[reflect(Component)]
+#[require(
+    Name::new("Player"),
+    InputMap<PlayerAction> = PlayerAction::input_map(),
+    Transform,
+    NeedsPlayerStart,
+    PlayerAnimation,
+    CameraFollowTarget,
+    MovementController,
+    Sanity,
+    RigidBody::Dynamic,
+    CollisionGroups::new(PLAYER, WALL | ENEMY | TRIGGER),
+    Collider::capsule_y(12.0, 36.0),
+)]
+#[component(on_add = add_sprite)]
+#[component(immutable)]
+pub struct Player;
 
 fn add_sprite(mut world: DeferredWorld, hooks: HookContext) {
     let entity = hooks.entity;
@@ -130,8 +131,6 @@ fn record_player_input(
     >,
 ) {
     for (mut controller, action) in &mut controller_query {
-        controller.intent = action
-            .clamped_axis_pair(&PlayerAction::Move)
-            .normalize_or_zero();
+        controller.intent = action.clamped_axis_pair(&PlayerAction::Move).normalize_or_zero();
     }
 }

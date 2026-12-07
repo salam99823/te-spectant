@@ -1,8 +1,9 @@
 //! Player sprite animation.
 
+use std::{cmp::Ordering, time::Duration};
+
 use bevy::prelude::*;
 use rand::prelude::*;
-use std::{cmp::Ordering, time::Duration};
 
 use crate::{
     AppSystems, PausableSystems,
@@ -29,61 +30,7 @@ pub(super) fn plugin(app: &mut App) {
     );
 }
 
-/// Update the animation timer.
-fn update_animation_timer(time: Res<Time>, mut query: Query<&mut PlayerAnimation>) {
-    for mut animation in &mut query {
-        animation.update_timer(time.delta());
-    }
-}
-
-/// Update the sprite direction and animation state (idling/walking).
-fn update_animation_movement(mut player_query: Query<(&MovementController, &mut PlayerAnimation)>) {
-    for (controller, mut animation) in &mut player_query {
-        let animation_state = if controller.intent == Vec2::ZERO {
-            PlayerAnimationState::Idling
-        } else {
-            PlayerAnimationState::Walking(FacingDirection::from_vec2(controller.intent))
-        };
-        animation.update_state(animation_state);
-    }
-}
-
-/// Update the texture atlas to reflect changes in the animation.
-fn update_animation_atlas(mut query: Query<(&mut PlayerAnimation, &mut Sprite)>) {
-    for (mut animation, mut sprite) in &mut query {
-        let Some(atlas) = sprite.texture_atlas.as_mut() else {
-            continue;
-        };
-        if animation.changed() {
-            atlas.index = animation.get_atlas_index();
-            animation.changed = false;
-        }
-    }
-}
-
-/// If the player is moving, play a step sound effect synchronized with the
-/// animation.
-fn trigger_step_sound_effect(
-    mut commands: Commands,
-    player_assets: If<Res<PlayerAssets>>,
-    mut step_query: Query<&PlayerAnimation>,
-) {
-    if player_assets.steps.is_empty() {
-        return;
-    }
-    for animation in &mut step_query {
-        let PlayerAnimationState::Walking(_) = animation.state else {
-            continue;
-        };
-        if animation.changed() && animation.frame == 2 {
-            let rng = &mut rand::rng();
-            let random_step = player_assets.steps.choose(rng).unwrap().clone();
-            commands.spawn(sound_effect(random_step));
-        }
-    }
-}
-
-#[derive(Reflect, PartialEq, Eq, Default, Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Default, Reflect)]
 pub enum FacingDirection {
     #[default]
     Down,
@@ -104,7 +51,7 @@ impl FacingDirection {
     }
 }
 
-#[derive(Reflect, PartialEq, Eq, Default, Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Default, Reflect)]
 pub enum PlayerAnimationState {
     #[default]
     Idling,
@@ -113,7 +60,7 @@ pub enum PlayerAnimationState {
 
 /// Component that tracks player's animation state.
 /// It is tightly bound to the texture atlas we use.
-#[derive(Component, Reflect, Default, Clone)]
+#[derive(Component, Clone, Default, Reflect)]
 #[reflect(Component)]
 pub struct PlayerAnimation {
     timer: Timer,
@@ -191,6 +138,60 @@ impl PlayerAnimation {
                 };
                 start + self.frame
             }
+        }
+    }
+}
+
+/// Update the animation timer.
+fn update_animation_timer(time: Res<Time>, mut query: Query<&mut PlayerAnimation>) {
+    for mut animation in &mut query {
+        animation.update_timer(time.delta());
+    }
+}
+
+/// Update the sprite direction and animation state (idling/walking).
+fn update_animation_movement(mut player_query: Query<(&MovementController, &mut PlayerAnimation)>) {
+    for (controller, mut animation) in &mut player_query {
+        let animation_state = if controller.intent == Vec2::ZERO {
+            PlayerAnimationState::Idling
+        } else {
+            PlayerAnimationState::Walking(FacingDirection::from_vec2(controller.intent))
+        };
+        animation.update_state(animation_state);
+    }
+}
+
+/// Update the texture atlas to reflect changes in the animation.
+fn update_animation_atlas(mut query: Query<(&mut PlayerAnimation, &mut Sprite)>) {
+    for (mut animation, mut sprite) in &mut query {
+        let Some(atlas) = sprite.texture_atlas.as_mut() else {
+            continue;
+        };
+        if animation.changed() {
+            atlas.index = animation.get_atlas_index();
+            animation.changed = false;
+        }
+    }
+}
+
+/// If the player is moving, play a step sound effect synchronized with the
+/// animation.
+fn trigger_step_sound_effect(
+    mut commands: Commands,
+    player_assets: If<Res<PlayerAssets>>,
+    mut step_query: Query<&PlayerAnimation>,
+) {
+    if player_assets.steps.is_empty() {
+        return;
+    }
+    for animation in &mut step_query {
+        let PlayerAnimationState::Walking(_) = animation.state else {
+            continue;
+        };
+        if animation.changed() && animation.frame == 2 {
+            let rng = &mut rand::rng();
+            let random_step = player_assets.steps.choose(rng).unwrap().clone();
+            commands.spawn(sound_effect(random_step));
         }
     }
 }

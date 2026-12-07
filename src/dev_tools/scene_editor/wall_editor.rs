@@ -38,23 +38,21 @@ pub(super) fn plugin(app: &mut App) {
 }
 
 fn wall_editor_ui(
-    mut contexts: EguiContexts,
+    mut commands: Commands,
     mut state: ResMut<EditorState>,
     mut noclip: ResMut<NoclipState>,
     camera_q: Single<&GlobalTransform, With<MainCamera>>,
     mut walls_q: Query<(&mut Transform, &mut Collider, &ChildOf), With<Wall>>,
     rooms_q: Query<(Entity, &Name, &GlobalTransform), (With<RoomId>, Without<Wall>)>,
-    mut commands: Commands,
+    mut contexts: EguiContexts,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
-    let mut room_list: Vec<(Entity, String)> = rooms_q
-        .iter()
-        .map(|(e, n, _)| (e, n.as_str().to_string()))
-        .collect();
+    let mut room_list: Vec<(Entity, String)> =
+        rooms_q.iter().map(|(e, n, _)| (e, n.as_str().to_string())).collect();
     room_list.sort_by(|a, b| a.1.cmp(&b.1));
 
     let active_room =
-        closest_room_to_camera(&camera_q, &rooms_q).or_else(|| room_list.first().cloned());
+        closest_room_to_camera(&rooms_q, &camera_q).or_else(|| room_list.first().cloned());
 
     egui::Window::new("Wall Editor (F2)").show(ctx, |ui| {
         draw_checkbox_controls(ui, &mut state, &mut noclip);
@@ -82,8 +80,8 @@ fn wall_editor_ui(
             has_selection = true;
             ui.label(format!("Selected: {selected:?}"));
             draw_cuboid_transform_inspector(
-                ui,
                 &mut commands,
+                ui,
                 selected,
                 child_of,
                 &mut transform,

@@ -3,15 +3,6 @@
 // Disable console on Windows for non-dev builds.
 #![cfg_attr(not(feature = "dev"), windows_subsystem = "windows")]
 
-mod asset_tracking;
-mod audio;
-#[cfg(feature = "dev")]
-mod dev_tools;
-mod game;
-mod menus;
-mod screens;
-mod theme;
-
 use bevy::{asset::AssetMetaCheck, camera::visibility::RenderLayers, prelude::*};
 #[cfg(feature = "dev")]
 use bevy_inspector_egui::bevy_egui::input::egui_wants_any_input;
@@ -21,6 +12,15 @@ use bevy_rapier2d::plugin::{
     RapierPhysicsPlugin, RapierTransformPropagateSet, TimestepMode,
 };
 use leafwing_input_manager::prelude::*;
+
+mod asset_tracking;
+mod audio;
+#[cfg(feature = "dev")]
+mod dev_tools;
+mod game;
+mod menus;
+mod screens;
+mod theme;
 
 fn main() -> AppExit {
     App::new().add_plugins(AppPlugin).run()
@@ -141,7 +141,7 @@ impl Plugin for AppPlugin {
 /// High-level groupings of systems for the app in the `Update` schedule.
 /// When adding a new variant, make sure to order it in the `configure_sets`
 /// call above.
-#[derive(SystemSet, Debug, Clone, Copy, Eq, PartialEq, Hash, PartialOrd, Ord)]
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum AppSystems {
     /// Tick timers.
     TickTimers,
@@ -152,32 +152,18 @@ enum AppSystems {
 }
 
 /// Whether or not the game is paused.
-#[derive(States, Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]
+#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 struct Pause(pub bool);
 
 /// A system set for systems that shouldn't run while the game is paused.
-#[derive(SystemSet, Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct PausableSystems;
 
-#[derive(Component)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[component(immutable)]
 pub struct MainCamera;
 
-fn spawn_camera(mut commands: Commands) {
-    commands.spawn((Name::new("Camera"), Camera2d, MainCamera));
-    commands.spawn((
-        Name::new("UI Camera"),
-        Camera2d,
-        Camera {
-            order: 1,
-            clear_color: ClearColorConfig::None,
-            ..default()
-        },
-        IsDefaultUiCamera,
-        RenderLayers::layer(1),
-    ));
-}
-
-#[derive(Actionlike, PartialEq, Eq, Clone, Copy, Hash, Debug, Reflect)]
+#[derive(Actionlike, Debug, Clone, Copy, PartialEq, Eq, Hash, Reflect)]
 enum GlobalAction {
     Pause,
     Escape,
@@ -192,6 +178,21 @@ impl GlobalAction {
             .with(Self::Escape, KeyCode::Escape)
             .with(Self::ToggleDebugUI, KeyCode::Backquote)
     }
+}
+
+fn spawn_camera(mut commands: Commands) {
+    commands.spawn((Name::new("Camera"), Camera2d, MainCamera));
+    commands.spawn((
+        Name::new("UI Camera"),
+        Camera2d,
+        Camera {
+            order: 1,
+            clear_color: ClearColorConfig::None,
+            ..default()
+        },
+        IsDefaultUiCamera,
+        RenderLayers::layer(1),
+    ));
 }
 
 fn spawn_action_manager(mut commands: Commands) {

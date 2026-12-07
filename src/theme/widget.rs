@@ -88,7 +88,8 @@ where
     )
 }
 
-/// A simple button with text and an action defined as an [`Observer`]. The button's layout is provided by `button_bundle`.
+/// A simple button with text and an action defined as an [`Observer`]. The button's layout is
+/// provided by `button_bundle`.
 fn button_base<E, M, I>(
     text: impl Into<String>,
     action: I,

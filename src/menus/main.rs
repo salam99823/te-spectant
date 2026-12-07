@@ -31,8 +31,8 @@ fn spawn_main_menu(mut commands: Commands) {
 
 fn enter_loading_or_gameplay_screen(
     _: On<PointerClick>,
-    resource_handles: Res<ResourceHandles>,
     mut next_screen: ResMut<NextState<Screen>>,
+    resource_handles: Res<ResourceHandles>,
 ) {
     if resource_handles.is_all_done() {
         next_screen.set(Screen::Gameplay);
