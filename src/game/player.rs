@@ -8,7 +8,7 @@ use bevy_rapier2d::prelude::*;
 use leafwing_input_manager::prelude::*;
 
 use crate::{
-    AppSystems, PausableSystems,
+    AppSystems,
     asset_tracking::LoadResource,
     game::{
         GameSystems, PIXEL_SCALE,
@@ -28,10 +28,7 @@ pub(super) fn plugin(app: &mut App) {
 
     app.add_systems(
         Update,
-        record_player_input
-            .in_set(AppSystems::RecordInput)
-            .in_set(GameSystems)
-            .in_set(PausableSystems),
+        record_player_input.in_set(AppSystems::RecordInput).in_set(GameSystems::Update),
     );
 }
 

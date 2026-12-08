@@ -1,5 +1,7 @@
 use bevy::prelude::*;
 
+pub use crate::screens::gameplay::GameSystems;
+
 mod animation;
 pub mod collision_groups;
 pub mod ghost;
@@ -20,11 +22,3 @@ pub(super) fn plugin(app: &mut App) {
         hud::plugin,
     ));
 }
-
-/// Runs during active gameplay in `Update`.
-#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct GameSystems;
-
-/// Runs during active gameplay in `FixedUpdate` before physics step.
-#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct FixedGameSystems;

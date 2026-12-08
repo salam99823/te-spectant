@@ -8,14 +8,14 @@ use bevy_rapier2d::prelude::*;
 #[cfg(feature = "dev")]
 use crate::dev_tools::scene_editor::EditorMode;
 use crate::{
-    AppSystems, PausableSystems,
+    AppSystems,
     asset_tracking::LoadResource,
     game::{
         GameSystems, PIXEL_SCALE,
         collision_groups::{ENEMY, PLAYER},
         movement::MovementController,
         player::{GhostCaughtPlayer, Player},
-        scene::{ROOM_CUSTOM_HALF_SIZE, RoomId},
+        scene::{ROOM_CUSTOM_HALF_SIZE, RoomHandle},
     },
 };
 
@@ -44,8 +44,7 @@ pub(super) fn plugin(app: &mut App) {
                 .chain()
                 .in_set(AppSystems::Update),
         )
-            .in_set(GameSystems)
-            .in_set(PausableSystems),
+            .in_set(GameSystems::Update),
     );
 }
 
@@ -152,7 +151,7 @@ fn tick_ghost_timers(time: Res<Time>, mut ghost_q: Query<&mut Ghost>) {
 
 fn update_ghost_ai(
     player_q: Query<&GlobalTransform, With<Player>>,
-    rooms_q: Query<&GlobalTransform, (With<RoomId>, Without<Ghost>)>,
+    rooms_q: Query<&GlobalTransform, (With<RoomHandle>, Without<Ghost>)>,
     mut ghost_q: Query<(
         &Transform,
         &GlobalTransform,

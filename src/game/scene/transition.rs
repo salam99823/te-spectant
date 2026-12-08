@@ -2,12 +2,12 @@ use bevy::prelude::*;
 use bevy_rapier2d::{prelude::*, rapier::geometry::CollisionEventFlags};
 
 use crate::{
-    AppSystems, PausableSystems,
     game::{
         GameSystems,
         collision_groups::{PLAYER, TRIGGER},
         player::Player,
     },
+    screens::Screen,
 };
 
 pub const PLAYER_START_TARGET: &str = "PlayerStart";
@@ -15,17 +15,11 @@ pub const PLAYER_START_TARGET: &str = "PlayerStart";
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(
         Update,
-        resolve_trigger_relationships
-            .run_if(any_with_component::<UnresolvedTargetMarker>)
-            .in_set(AppSystems::Update),
+        resolve_trigger_relationships.run_if(
+            in_state(Screen::Gameplay).and_then(any_with_component::<UnresolvedTargetMarker>),
+        ),
     );
-    app.add_systems(
-        Update,
-        handle_room_transitions
-            .in_set(AppSystems::Update)
-            .in_set(GameSystems)
-            .in_set(PausableSystems),
-    );
+    app.add_systems(Update, handle_room_transitions.in_set(GameSystems::Update));
 }
 
 #[derive(Component, Debug, Clone, Reflect)]

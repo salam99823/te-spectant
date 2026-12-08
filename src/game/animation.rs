@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use rand::prelude::*;
 
 use crate::{
-    AppSystems, PausableSystems,
+    AppSystems,
     audio::sound_effect,
     game::{
         GameSystems,
@@ -26,8 +26,7 @@ pub(super) fn plugin(app: &mut App) {
                 .chain()
                 .in_set(AppSystems::Update),
         )
-            .in_set(GameSystems)
-            .in_set(PausableSystems),
+            .in_set(GameSystems::Update),
     );
 }
 

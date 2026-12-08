@@ -20,7 +20,7 @@ pub(super) fn plugin(app: &mut App) {
         OnEnter(GameplayState::Playing),
         spawn_sanity_hud.run_if(not(any_with_component::<SanityHudRoot>)),
     );
-    app.add_systems(Update, update_sanity_hud.in_set(GameSystems));
+    app.add_systems(Update, update_sanity_hud.in_set(GameSystems::Update));
 }
 
 #[derive(Component, Debug, Clone, Copy, Default)]
