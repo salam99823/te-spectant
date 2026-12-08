@@ -176,7 +176,7 @@ fn storage_editor_ui(
                     let default_path = "images/items.png".to_string();
                     let image_handle = asset_server.load(&default_path);
                     let layout = atlas_layouts.add(TextureAtlasLayout::from_grid(
-                        UVec2::splat(32),
+                        UVec2::splat(16),
                         5,
                         1,
                         None,

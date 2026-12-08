@@ -197,7 +197,7 @@ fn on_candles_placed(
         return;
     };
     let layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::splat(32),
+        UVec2::splat(16),
         5,
         1,
         None,
@@ -237,7 +237,7 @@ fn on_cross_placed(
         return;
     };
     let layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::splat(32),
+        UVec2::splat(16),
         5,
         1,
         None,

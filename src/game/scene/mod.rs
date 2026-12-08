@@ -3,6 +3,7 @@ use bevy_rapier2d::prelude::*;
 
 use crate::{
     AppSystems, MainCamera,
+    asset_tracking::LoadResource,
     game::{
         PIXEL_SCALE,
         collision_groups::{INTERACTABLE, PLAYER, WALL},
@@ -36,7 +37,8 @@ pub(super) fn plugin(app: &mut App) {
     app.init_asset::<MansionConfig>()
         .init_asset::<RoomConfig>()
         .register_asset_loader(MansionRonLoader)
-        .register_asset_loader(RoomRonLoader);
+        .register_asset_loader(RoomRonLoader)
+        .load_resource::<MansionAssets>();
 
     app.add_systems(
         Update,
@@ -84,9 +86,24 @@ pub struct RoomHandle(pub Handle<RoomConfig>);
 #[component(immutable)]
 pub struct MansionHandle(pub Handle<MansionConfig>);
 
-pub fn spawn_root(mut commands: Commands, asset_server: Res<AssetServer>) {
-    let handle = asset_server.load::<MansionConfig>("scenes/mansion.ron");
-    commands.spawn(MansionHandle(handle));
+#[derive(Resource, Asset, Clone, Reflect)]
+#[reflect(Resource)]
+pub struct MansionAssets {
+    #[dependency]
+    pub mansion: Handle<MansionConfig>,
+}
+
+impl FromWorld for MansionAssets {
+    fn from_world(world: &mut World) -> Self {
+        let assets = world.resource::<AssetServer>();
+        Self {
+            mansion: assets.load("scenes/mansion.ron"),
+        }
+    }
+}
+
+pub fn spawn_root(mut commands: Commands, mansion_assets: Res<MansionAssets>) {
+    commands.spawn(MansionHandle(mansion_assets.mansion.clone()));
 }
 
 fn check_mansion_ready(
@@ -273,7 +290,7 @@ fn spawn_storages(
             ))
             .with_related_entities(|storage: &mut RelatedSpawnerCommands<StoredIn>| {
                 for item in &storage_config.items {
-                    let layout = TextureAtlasLayout::from_grid(UVec2::splat(32), 5, 1, None, None);
+                    let layout = TextureAtlasLayout::from_grid(UVec2::splat(16), 5, 1, None, None);
                     let layout_handle = atlas_layouts.add(layout);
                     let sprite = Sprite::from_atlas_image(
                         item.image.clone(),
