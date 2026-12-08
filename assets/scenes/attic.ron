@@ -45,13 +45,20 @@
     ],
     trigger_targets: [
         (
+            name: "LadderDown",
+            position: (305.0, -425.0),
+        ),
+        (
             name: "AtticFromCorridor2",
             position: (295.0, -250.0),
         ),
         (
             name: "PlayerStart",
-            position: (-103.0, -244.0),
+            position: (-100.0, -245.0),
         ),
     ],
-    ghost_spawners: [],
+    ritual_spot: Some((
+        position: (-100.0, -245.0),
+        half_extents: (85.0, 60.0),
+    )),
 )

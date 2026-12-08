@@ -53,6 +53,10 @@
     ],
     trigger_targets: [
         (
+            name: "DoorToCorridor1",
+            position: (-435.0, -380.0),
+        ),
+        (
             name: "LivingroomFromCorridor1",
             position: (-325.0, -370.0),
         ),
@@ -61,6 +65,14 @@
         (
             position: (0.0, 0.0),
             waypoints: [(-285.0, 195.0), (315.0, -295.0)],
+        ),
+    ],
+    storages: [
+        (
+            name: "Cabinet",
+            position: (340.0, -140.0),
+            half_extents: (30.0, 120.0),
+            items: [(name: "Candles", kind: Candles, image_path: "images/items.png", texture_layout: None)],
         ),
     ],
 )

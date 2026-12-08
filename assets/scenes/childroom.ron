@@ -49,6 +49,10 @@
     ],
     trigger_targets: [
         (
+            name: "DoorToCorridor2",
+            position: (-380.0, -425.0),
+        ),
+        (
             name: "ChildroomFromCorridor2",
             position: (-260.0, -385.0),
         ),
@@ -57,6 +61,14 @@
         (
             position: (345.0, -410.0),
             waypoints: [(250.0, -510.0), (-375.0, 410.0)],
+        ),
+    ],
+    storages: [
+        (
+            name: "Cabinet",
+            position: (-80.0, 235.0),
+            half_extents: (50.0, 40.0),
+            items: [(name: "Chalk", kind: Chalk, image_path: "images/items.png", texture_layout: None)],
         ),
     ],
 )

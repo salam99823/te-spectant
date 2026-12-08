@@ -55,6 +55,22 @@
     ],
     trigger_targets: [
         (
+            name: "LadderToAttic",
+            position: (140.0, 340.0),
+        ),
+        (
+            name: "DoorToBedroom",
+            position: (-235.0, -270.0),
+        ),
+        (
+            name: "LadderToCorridor1",
+            position: (130.0, -445.0),
+        ),
+        (
+            name: "DoorToChildroom",
+            position: (235.0, -220.0),
+        ),
+        (
             name: "Corridor2FromBedroom",
             position: (-115.0, -260.0),
         ),
@@ -71,5 +87,4 @@
             position: (140.0, 180.0),
         ),
     ],
-    ghost_spawners: [],
 )

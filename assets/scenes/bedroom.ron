@@ -53,6 +53,10 @@
     ],
     trigger_targets: [
         (
+            name: "DoorToCorridor2",
+            position: (380.0, -380.0),
+        ),
+        (
             name: "BedroomFromCorridor2",
             position: (280.0, -385.0),
         ),
@@ -61,6 +65,14 @@
         (
             position: (225.0, 210.0),
             waypoints: [(225.0, 210.0)],
+        ),
+    ],
+    storages: [
+        (
+            name: "Cabinet",
+            position: (-260.0, -40.0),
+            half_extents: (30.0, 60.0),
+            items: [(name: "Bible", kind: Bible, image_path: "images/items.png", texture_layout: None)],
         ),
     ],
 )

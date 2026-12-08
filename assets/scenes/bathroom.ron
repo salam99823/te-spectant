@@ -49,9 +49,20 @@
     ],
     trigger_targets: [
         (
+            name: "DoorToCorridor1",
+            position: (-110.0, -485.0),
+        ),
+        (
             name: "BathroomFromCorridor1",
             position: (-50.0, -360.0),
         ),
     ],
-    ghost_spawners: [],
+    storages: [
+        (
+            name: "Cabinet",
+            position: (240.0, 285.0),
+            half_extents: (50.0, 50.0),
+            items: [(name: "Lighter", kind: Lighter, image_path: "images/items.png", texture_layout: None)],
+        ),
+    ],
 )

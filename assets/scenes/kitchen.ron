@@ -49,6 +49,10 @@
     ],
     trigger_targets: [
         (
+            name: "DoorToCorridor1",
+            position: (515.0, -310.0),
+        ),
+        (
             name: "KitchenFromCorridor1",
             position: (410.0, -330.0),
         ),
@@ -57,6 +61,14 @@
         (
             position: (-85.0, -70.0),
             waypoints: [(-40.0, -315.0), (-505.0, -495.0), (265.0, -530.0)],
+        ),
+    ],
+    storages: [
+        (
+            name: "Cabinet",
+            position: (-300.0, 375.0),
+            half_extents: (60.0, 40.0),
+            items: [(name: "Cross", kind: Cross, image_path: "images/items.png", texture_layout: None)],
         ),
     ],
 )
