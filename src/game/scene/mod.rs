@@ -5,7 +5,7 @@ use crate::{
     AppSystems, MainCamera,
     game::{
         PIXEL_SCALE,
-        collision_groups::{PLAYER, WALL},
+        collision_groups::{INTERACTABLE, PLAYER, WALL},
         ghost::Ghost,
         player::Player,
         scene::{
@@ -247,6 +247,7 @@ fn spawn_storages(parent: &mut ChildSpawnerCommands, storages: &[StorageConfig])
                 Transform::from_translation(spawn_pos),
                 Collider::cuboid(storage_config.half_extents.x, storage_config.half_extents.y),
                 Sensor,
+                CollisionGroups::new(INTERACTABLE, PLAYER),
                 Storage::default(),
                 StorageCapacity(storage_config.items.len()),
                 DespawnOnExit(Screen::Gameplay),
@@ -256,6 +257,7 @@ fn spawn_storages(parent: &mut ChildSpawnerCommands, storages: &[StorageConfig])
                     storage.spawn((
                         Name::new(item.name.clone()),
                         Sprite::from_image(item.image.clone()),
+                        Visibility::Hidden,
                         Item,
                         DespawnOnExit(Screen::Gameplay),
                     ));

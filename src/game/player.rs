@@ -13,8 +13,9 @@ use crate::{
     game::{
         GameSystems, PIXEL_SCALE,
         animation::PlayerAnimation,
-        collision_groups::{ENEMY, PLAYER, TRIGGER, WALL},
+        collision_groups::{PLAYER, PLAYER_COLLISION_FILTERS},
         movement::{CameraFollowTarget, MovementController},
+        storage::{Storage, StorageCapacity},
     },
     screens::Screen,
 };
@@ -102,8 +103,10 @@ impl FromWorld for PlayerAssets {
     CameraFollowTarget,
     MovementController,
     Sanity,
+    Storage,
+    StorageCapacity(4),
     RigidBody::Dynamic,
-    CollisionGroups::new(PLAYER, WALL | ENEMY | TRIGGER),
+    CollisionGroups::new(PLAYER, PLAYER_COLLISION_FILTERS),
     Collider::capsule_y(12.0, 36.0),
     DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
 )]

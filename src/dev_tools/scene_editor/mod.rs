@@ -4,11 +4,7 @@ use leafwing_input_manager::{common_conditions::action_just_pressed, prelude::*}
 
 use crate::{
     AppSystems,
-    game::{
-        GameSystems,
-        collision_groups::{ENEMY, TRIGGER, WALL},
-        player::Player,
-    },
+    game::{GameSystems, collision_groups::PLAYER_COLLISION_FILTERS, player::Player},
     screens::Screen,
 };
 
@@ -192,7 +188,7 @@ fn apply_noclip(noclip: Res<NoclipState>, mut player_q: Query<&mut CollisionGrou
         groups.filters = if noclip.enabled {
             Group::NONE
         } else {
-            WALL | ENEMY | TRIGGER
+            PLAYER_COLLISION_FILTERS
         };
     }
 }
