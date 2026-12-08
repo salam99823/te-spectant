@@ -41,7 +41,6 @@ pub struct RoomConfig {
     pub walls: Vec<WallConfig>,
     pub triggers: Vec<TriggerConfig>,
     pub trigger_targets: Vec<TriggerTargetConfig>,
-    #[serde(default)]
     pub ghost_spawners: Vec<GhostSpawnerConfig>,
 }
 

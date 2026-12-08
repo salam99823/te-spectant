@@ -46,7 +46,7 @@ pub(super) fn plugin(app: &mut App) {
             finish_spawning.run_if(
                 resource_exists::<CurrentMansionLoad>
                     .and_then(|res: Res<CurrentMansionLoad>| res.rooms_spawned)
-                    .and_then(any_with_component::<RoomId>)
+                    .and_then(any_with_component::<RoomHandle>)
                     .and_then(not(any_with_component::<UnresolvedTargetMarker>)),
             ),
         )
@@ -64,10 +64,10 @@ pub struct CurrentMansionLoad {
     pub rooms_spawned: bool,
 }
 
-#[derive(Component, Deref, DerefMut, Debug, Clone, Copy, Default)]
+#[derive(Component, Deref, DerefMut, Debug, Clone, Default)]
 #[require(Transform, Visibility)]
 #[component(immutable)]
-pub struct RoomId(pub AssetId<RoomConfig>);
+pub struct RoomHandle(pub Handle<RoomConfig>);
 
 #[derive(Component, Debug, Clone, Copy, Default, Reflect)]
 #[reflect(Component)]
@@ -138,12 +138,11 @@ fn spawn_initial_rooms(
 
     commands.entity(root_entity).with_children(|parent| {
         for room_handle in &state.room_handles {
-            let room_id = room_handle.id();
             let Some(config) = room_assets.get(room_handle) else {
                 continue;
             };
             let image_handle = asset_server.load(&config.image_path);
-            spawn_room(parent, room_id, config, image_handle);
+            spawn_room(parent, room_handle.clone(), config, image_handle);
         }
     });
 
@@ -156,12 +155,12 @@ fn finish_spawning(
     mut collision_events: MessageReader<CollisionEvent>,
     mut next_gameplay_state: ResMut<NextState<GameplayState>>,
     targets_q: Query<(&Name, &Transform, &ChildOf), With<TransitionTriggerTarget>>,
-    rooms_q: Query<&Transform, (With<RoomId>, Without<TransitionTriggerTarget>)>,
+    rooms_q: Query<&Transform, (With<RoomHandle>, Without<TransitionTriggerTarget>)>,
     mut camera_q: Query<
         &mut Transform,
         (
             With<MainCamera>,
-            Without<RoomId>,
+            Without<RoomHandle>,
             Without<TransitionTriggerTarget>,
         ),
     >,
@@ -202,7 +201,7 @@ fn finish_spawning(
 
 fn spawn_room(
     parent: &mut ChildSpawnerCommands,
-    id: AssetId<RoomConfig>,
+    handle: Handle<RoomConfig>,
     config: &RoomConfig,
     image_handle: Handle<Image>,
 ) {
@@ -211,7 +210,7 @@ fn spawn_room(
     parent
         .spawn((
             Name::new(config.name.clone()),
-            RoomId(id),
+            RoomHandle(handle),
             Transform::from_translation(config.translation.extend(0.0)),
             sprite,
         ))
