@@ -1,14 +1,15 @@
 //! The pause menu.
 
-use bevy::{input::common_conditions::input_just_pressed, prelude::*};
+use bevy::prelude::*;
+use leafwing_input_manager::common_conditions::action_just_pressed;
 
-use crate::{menus::Menu, screens::Screen, theme::widget};
+use crate::{GlobalAction, menus::Menu, screens::Screen, theme::widget};
 
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(OnEnter(Menu::Pause), spawn_pause_menu);
     app.add_systems(
         Update,
-        go_back.run_if(in_state(Menu::Pause).and_then(input_just_pressed(KeyCode::Escape))),
+        go_back.run_if(in_state(Menu::Pause).and_then(action_just_pressed(GlobalAction::Escape))),
     );
 }
 

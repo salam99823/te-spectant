@@ -2,9 +2,10 @@
 //!
 //! Additional settings and accessibility options should go here.
 
-use bevy::{audio::Volume, input::common_conditions::input_just_pressed, prelude::*};
+use bevy::{audio::Volume, prelude::*};
+use leafwing_input_manager::common_conditions::action_just_pressed;
 
-use crate::{menus::Menu, screens::Screen, theme::prelude::*};
+use crate::{GlobalAction, menus::Menu, screens::Screen, theme::prelude::*};
 
 const MIN_VOLUME: f32 = 0.0;
 const MAX_VOLUME: f32 = 3.0;
@@ -13,7 +14,8 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(OnEnter(Menu::Settings), spawn_settings_menu);
     app.add_systems(
         Update,
-        go_back.run_if(in_state(Menu::Settings).and_then(input_just_pressed(KeyCode::Escape))),
+        go_back
+            .run_if(in_state(Menu::Settings).and_then(action_just_pressed(GlobalAction::Escape))),
     );
 
     app.add_systems(

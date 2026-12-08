@@ -96,7 +96,10 @@ pub(super) fn plugin(app: &mut App) {
                 ),
             ),
             close_menu.run_if(
-                not(in_state(Menu::None)).and_then(action_just_pressed(GlobalAction::Pause)),
+                not(in_state(Menu::None)).and_then(
+                    action_just_pressed(GlobalAction::Pause)
+                        .or_else(action_just_pressed(GlobalAction::Escape)),
+                ),
             ),
         )
             .in_set(GameSystems::Update),
