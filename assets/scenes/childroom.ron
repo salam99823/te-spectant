@@ -53,5 +53,10 @@
             position: (-260.0, -385.0),
         ),
     ],
-    ghost_spawners: [],
+    ghost_spawners: [
+        (
+            position: (345.0, -410.0),
+            waypoints: [(250.0, -510.0), (-375.0, 410.0)],
+        ),
+    ],
 )
