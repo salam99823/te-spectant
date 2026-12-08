@@ -9,6 +9,7 @@ pub mod hud;
 pub mod movement;
 pub mod player;
 pub mod scene;
+pub mod storage;
 
 pub const PIXEL_SCALE: u32 = 4;
 
@@ -20,5 +21,6 @@ pub(super) fn plugin(app: &mut App) {
         player::plugin,
         ghost::plugin,
         hud::plugin,
+        storage::plugin,
     ));
 }
