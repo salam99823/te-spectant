@@ -24,11 +24,11 @@ pub(super) fn plugin(app: &mut App) {
 
 #[derive(Component, Debug, Clone, Reflect)]
 #[reflect(Component)]
+#[require(Transform, Visibility, TransitionTriggerTarget)]
 pub struct TriggerTargetName(pub String);
 
 #[derive(Component, Debug, Clone, Copy, Default, Reflect)]
 #[reflect(Component)]
-#[require(Transform, Visibility)]
 #[component(immutable)]
 pub struct TransitionTriggerTarget;
 

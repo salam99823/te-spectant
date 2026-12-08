@@ -13,7 +13,7 @@ use crate::{
     game::{
         movement::reset_camera_position,
         player::SanityDepleted,
-        scene::{CurrentMansionLoad, RootMarker, spawn_root},
+        scene::{MansionHandle, spawn_root},
     },
     menus::Menu,
     screens::Screen,
@@ -108,10 +108,7 @@ pub(super) fn plugin(app: &mut App) {
         OnEnter(Menu::None),
         unpause.run_if(in_state(IsPaused::Paused)),
     );
-    app.add_systems(
-        OnExit(Screen::Gameplay),
-        (close_menu, cleanup_gameplay_resources),
-    );
+    app.add_systems(OnExit(Screen::Gameplay), close_menu);
 }
 
 #[derive(SubStates, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -167,13 +164,12 @@ fn on_retry_gameplay(
     mut commands: Commands,
     asset_server: Res<AssetServer>,
     mut next_gameplay_state: ResMut<NextState<GameplayState>>,
-    root_q: Query<Entity, With<RootMarker>>,
+    root_q: Query<Entity, With<MansionHandle>>,
     mut camera_q: Query<&mut Transform, With<crate::MainCamera>>,
 ) {
     for entity in &root_q {
         commands.entity(entity).despawn();
     }
-    commands.remove_resource::<CurrentMansionLoad>();
 
     if let Ok(mut cam_tf) = camera_q.single_mut() {
         cam_tf.translation.x = 0.0;
@@ -193,10 +189,6 @@ fn sync_rapier_fixed_timestep(
     if *timestep_mode != expected {
         *timestep_mode = expected;
     }
-}
-
-fn cleanup_gameplay_resources(mut commands: Commands) {
-    commands.remove_resource::<CurrentMansionLoad>();
 }
 
 fn unpause(mut next_pause: ResMut<NextState<IsPaused>>) {

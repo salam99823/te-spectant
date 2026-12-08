@@ -34,19 +34,51 @@ pub struct GhostSpawnerConfig {
 }
 
 #[derive(Asset, Debug, Clone, TypePath, Serialize, Deserialize)]
+pub struct ItemConfig {
+    pub name: String,
+    pub image_path: String,
+    #[serde(skip)]
+    #[dependency]
+    pub image: Handle<Image>,
+    #[serde(default)]
+    pub texture_layout: Option<Vec2>,
+}
+
+#[derive(Asset, Debug, Clone, TypePath, Serialize, Deserialize)]
+pub struct StorageConfig {
+    pub name: String,
+    pub position: Vec2,
+    pub half_extents: Vec2,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[dependency]
+    pub items: Vec<ItemConfig>,
+}
+
+#[derive(Asset, Debug, Clone, TypePath, Serialize, Deserialize)]
 pub struct RoomConfig {
     pub name: String,
     pub image_path: String,
+    #[serde(skip)]
+    #[dependency]
+    pub image: Handle<Image>,
     pub translation: Vec2,
     pub walls: Vec<WallConfig>,
     pub triggers: Vec<TriggerConfig>,
     pub trigger_targets: Vec<TriggerTargetConfig>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ghost_spawners: Vec<GhostSpawnerConfig>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[dependency]
+    pub storages: Vec<StorageConfig>,
 }
 
 #[derive(Asset, Debug, Clone, TypePath, Serialize, Deserialize)]
 pub struct MansionConfig {
-    pub rooms: Vec<String>,
+    #[serde(rename = "rooms")]
+    pub rooms_paths: Vec<String>,
+    #[serde(skip)]
+    #[dependency]
+    pub rooms: Vec<Handle<RoomConfig>>,
 }
 
 #[derive(Default, TypePath)]
@@ -59,14 +91,15 @@ impl AssetLoader for MansionRonLoader {
 
     async fn load(
         &self,
-        r: &mut dyn Reader,
+        reader: &mut dyn Reader,
         _: &(),
-        _: &mut LoadContext<'_>,
+        load_context: &mut LoadContext<'_>,
     ) -> Result<Self::Asset, Self::Error> {
         let mut b = Vec::new();
-        r.read_to_end(&mut b).await?;
-        let c: MansionConfig = ron::de::from_bytes(&b)?;
-        Ok(c)
+        reader.read_to_end(&mut b).await?;
+        let mut config: MansionConfig = ron::de::from_bytes(&b)?;
+        config.rooms = config.rooms_paths.iter().map(|path| load_context.load(path)).collect();
+        Ok(config)
     }
 
     fn extensions(&self) -> &[&str] {
@@ -92,14 +125,20 @@ impl AssetLoader for RoomRonLoader {
 
     async fn load(
         &self,
-        r: &mut dyn Reader,
+        reader: &mut dyn Reader,
         _: &(),
-        _: &mut LoadContext<'_>,
+        load_context: &mut LoadContext<'_>,
     ) -> Result<Self::Asset, Self::Error> {
         let mut b = Vec::new();
-        r.read_to_end(&mut b).await?;
-        let c: RoomConfig = ron::de::from_bytes(&b)?;
-        Ok(c)
+        reader.read_to_end(&mut b).await?;
+        let mut config: RoomConfig = ron::de::from_bytes(&b)?;
+        config.image = load_context.load(&config.image_path);
+        for storage in &mut config.storages {
+            for item in &mut storage.items {
+                item.image = load_context.load(&item.image_path);
+            }
+        }
+        Ok(config)
     }
 
     fn extensions(&self) -> &[&str] {

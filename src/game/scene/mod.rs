@@ -1,4 +1,4 @@
-use bevy::prelude::*;
+use bevy::{ecs::relationship::RelatedSpawnerCommands, prelude::*};
 use bevy_rapier2d::prelude::*;
 
 use crate::{
@@ -11,13 +11,14 @@ use crate::{
         scene::{
             deserialization::{
                 GhostSpawnerConfig, MansionConfig, MansionRonLoader, RoomConfig, RoomRonLoader,
-                TriggerConfig, TriggerTargetConfig, WallConfig,
+                StorageConfig, TriggerConfig, TriggerTargetConfig, WallConfig,
             },
             transition::{
                 PLAYER_START_TARGET, TransitionTrigger, TransitionTriggerTarget, TriggerTargetName,
                 UnresolvedTargetMarker,
             },
         },
+        storage::{Item, Storage, StorageCapacity, StoredIn},
     },
     screens::{Screen, gameplay::GameplayState},
 };
@@ -40,13 +41,9 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(
         Update,
         (
-            (load_mansion_handles, spawn_initial_rooms)
-                .chain()
-                .run_if(resource_exists::<CurrentMansionLoad>),
-            finish_spawning.run_if(
-                resource_exists::<CurrentMansionLoad>
-                    .and_then(|res: Res<CurrentMansionLoad>| res.rooms_spawned)
-                    .and_then(any_with_component::<RoomHandle>)
+            check_mansion_ready.pipe(spawn_rooms),
+            find_player_start.pipe(spawn_player_and_start).run_if(
+                any_with_component::<RoomHandle>
                     .and_then(not(any_with_component::<UnresolvedTargetMarker>)),
             ),
         )
@@ -54,24 +51,6 @@ pub(super) fn plugin(app: &mut App) {
             .run_if(in_state(GameplayState::Spawning)),
     );
 }
-
-#[derive(Resource)]
-pub struct CurrentMansionLoad {
-    pub mansion_handle: Handle<MansionConfig>,
-    pub room_handles: Vec<Handle<RoomConfig>>,
-    /// Scene root
-    pub spawned_root: Option<Entity>,
-    pub rooms_spawned: bool,
-}
-
-#[derive(Component, Deref, DerefMut, Debug, Clone, Default)]
-#[require(
-    Transform,
-    Visibility,
-    DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
-)]
-#[component(immutable)]
-pub struct RoomHandle(pub Handle<RoomConfig>);
 
 #[derive(Component, Debug, Clone, Copy, Default, Reflect)]
 #[reflect(Component)]
@@ -86,7 +65,16 @@ pub struct RoomHandle(pub Handle<RoomConfig>);
 #[component(immutable)]
 pub struct Wall;
 
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Deref, DerefMut, Debug, Clone, Default)]
+#[require(
+    Transform,
+    Visibility,
+    DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
+)]
+#[component(immutable)]
+pub struct RoomHandle(pub Handle<RoomConfig>);
+
+#[derive(Component, Deref, DerefMut, Debug, Clone, Default)]
 #[require(
     Name::new("Scene"),
     Transform,
@@ -94,84 +82,52 @@ pub struct Wall;
     DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
 )]
 #[component(immutable)]
-pub struct RootMarker;
+pub struct MansionHandle(pub Handle<MansionConfig>);
 
 pub fn spawn_root(mut commands: Commands, asset_server: Res<AssetServer>) {
-    let mansion_handle = asset_server.load::<MansionConfig>("scenes/mansion.ron");
-
-    let root = commands.spawn(RootMarker).id();
-    commands.insert_resource(CurrentMansionLoad {
-        mansion_handle,
-        room_handles: Vec::new(),
-        spawned_root: Some(root),
-        rooms_spawned: false,
-    });
+    let handle = asset_server.load::<MansionConfig>("scenes/mansion.ron");
+    commands.spawn(MansionHandle(handle));
 }
 
-fn load_mansion_handles(
-    mut state: ResMut<CurrentMansionLoad>,
-    mansion_assets: Res<Assets<MansionConfig>>,
+fn check_mansion_ready(
+    root: Query<(Entity, &MansionHandle), Without<Children>>,
     asset_server: Res<AssetServer>,
+) -> Option<(Entity, Handle<MansionConfig>)> {
+    let (root_entity, mansion) = root.single().ok()?;
+    asset_server
+        .is_loaded_with_dependencies(&mansion.0)
+        .then(|| (root_entity, mansion.0.clone()))
+}
+
+fn spawn_rooms(
+    In(ready): In<Option<(Entity, Handle<MansionConfig>)>>,
+    mut commands: Commands,
+    mansion_assets: Res<Assets<MansionConfig>>,
+    room_assets: Res<Assets<RoomConfig>>,
 ) {
-    if !state.room_handles.is_empty() {
-        return;
-    }
-    let Some(mansion) = mansion_assets.get(&state.mansion_handle) else {
+    let Some((root_entity, mansion_handle)) = ready else {
         return;
     };
-
-    for room_path in &mansion.rooms {
-        state.room_handles.push(asset_server.load::<RoomConfig>(room_path));
-    }
-}
-
-fn spawn_initial_rooms(
-    mut commands: Commands,
-    mut state: ResMut<CurrentMansionLoad>,
-    room_assets: Res<Assets<RoomConfig>>,
-    asset_server: Res<AssetServer>,
-) {
-    if state.rooms_spawned || state.room_handles.is_empty() {
-        return;
-    }
-    if !state.room_handles.iter().all(|h| asset_server.is_loaded(h)) {
-        return;
-    }
-    let Some(root_entity) = state.spawned_root else {
+    let Some(mansion_config) = mansion_assets.get(&mansion_handle) else {
         return;
     };
 
     commands.entity(root_entity).with_children(|parent| {
-        for room_handle in &state.room_handles {
+        for room_handle in &mansion_config.rooms {
             let Some(config) = room_assets.get(room_handle) else {
                 continue;
             };
-            let image_handle = asset_server.load(&config.image_path);
-            spawn_room(parent, room_handle.clone(), config, image_handle);
+            spawn_room(parent, room_handle.clone(), config, config.image.clone());
         }
     });
-
-    state.rooms_spawned = true;
 }
 
-fn finish_spawning(
-    mut commands: Commands,
-    state: Res<CurrentMansionLoad>,
-    mut collision_events: MessageReader<CollisionEvent>,
-    mut next_gameplay_state: ResMut<NextState<GameplayState>>,
+fn find_player_start(
+    root: Query<(Entity, &Children), With<MansionHandle>>,
     targets_q: Query<(&Name, &Transform, &ChildOf), With<TransitionTriggerTarget>>,
     rooms_q: Query<&Transform, (With<RoomHandle>, Without<TransitionTriggerTarget>)>,
-    mut camera_q: Query<
-        &mut Transform,
-        (
-            With<MainCamera>,
-            Without<RoomHandle>,
-            Without<TransitionTriggerTarget>,
-        ),
-    >,
-) {
-    collision_events.clear();
-
+) -> Option<(Entity, Vec2)> {
+    let (root_entity, _) = root.single().ok()?;
     let start_pos = targets_q
         .iter()
         .find(|(name, _, _)| name.as_str() == PLAYER_START_TARGET)
@@ -186,21 +142,32 @@ fn finish_spawning(
             Vec2::ZERO
         });
 
-    if let Some(root_entity) = state.spawned_root {
-        let start_tf = Transform::from_translation(start_pos.extend(0.0));
-        commands.entity(root_entity).with_child((
-            Player,
-            start_tf,
-            GlobalTransform::from(start_tf),
-        ));
-    }
+    Some((root_entity, start_pos))
+}
+
+fn spawn_player_and_start(
+    In(spawn_data): In<Option<(Entity, Vec2)>>,
+    mut commands: Commands,
+    mut collision_events: MessageReader<CollisionEvent>,
+    mut next_gameplay_state: ResMut<NextState<GameplayState>>,
+    mut camera_q: Query<&mut Transform, With<MainCamera>>,
+) {
+    let Some((root_entity, start_pos)) = spawn_data else {
+        return;
+    };
+
+    collision_events.clear();
+
+    let start_tf = Transform::from_translation(start_pos.extend(0.0));
+    commands
+        .entity(root_entity)
+        .with_child((Player, start_tf, GlobalTransform::from(start_tf)));
 
     if let Ok(mut cam_tf) = camera_q.single_mut() {
         cam_tf.translation.x = start_pos.x;
         cam_tf.translation.y = start_pos.y;
     }
 
-    commands.remove_resource::<CurrentMansionLoad>();
     next_gameplay_state.set(GameplayState::Playing);
 }
 
@@ -224,6 +191,7 @@ fn spawn_room(
             spawn_triggers(room, &config.triggers);
             spawn_trigger_targets(room, &config.trigger_targets);
             spawn_ghost_spawners(room, &config.ghost_spawners);
+            spawn_storages(room, &config.storages);
         });
 }
 
@@ -267,5 +235,31 @@ fn spawn_ghost_spawners(parent: &mut ChildSpawnerCommands, spawners: &[GhostSpaw
             Ghost::with_waypoints(spawner.position, spawner.waypoints.clone()),
             Transform::from_translation(spawn_pos),
         ));
+    }
+}
+
+fn spawn_storages(parent: &mut ChildSpawnerCommands, storages: &[StorageConfig]) {
+    for storage_config in storages {
+        let spawn_pos = storage_config.position.extend(0.0);
+        parent
+            .spawn((
+                Name::new(storage_config.name.clone()),
+                Transform::from_translation(spawn_pos),
+                Collider::cuboid(storage_config.half_extents.x, storage_config.half_extents.y),
+                Sensor,
+                Storage::default(),
+                StorageCapacity(storage_config.items.len()),
+                DespawnOnExit(Screen::Gameplay),
+            ))
+            .with_related_entities(|storage: &mut RelatedSpawnerCommands<StoredIn>| {
+                for item in &storage_config.items {
+                    storage.spawn((
+                        Name::new(item.name.clone()),
+                        Sprite::from_image(item.image.clone()),
+                        Item,
+                        DespawnOnExit(Screen::Gameplay),
+                    ));
+                }
+            });
     }
 }
