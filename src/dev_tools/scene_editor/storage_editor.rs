@@ -101,7 +101,11 @@ fn storage_editor_ui(
     >,
     rooms_q: Query<
         (Entity, &Name, &GlobalTransform),
-        (With<RoomHandle>, Without<RoomStorageSelectable>),
+        (
+            With<RoomHandle>,
+            Without<RoomStorageSelectable>,
+            Without<Item>,
+        ),
     >,
     mut contexts: EguiContexts,
 ) -> Result {
