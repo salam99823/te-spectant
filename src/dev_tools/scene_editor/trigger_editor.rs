@@ -3,7 +3,7 @@ use bevy_inspector_egui::bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui}
 use bevy_rapier2d::prelude::*;
 
 use crate::{
-    MainCamera, PausableSystems,
+    MainCamera,
     dev_tools::scene_editor::{
         EditorMode, EditorState, NoclipState, closest_room_to_camera, drag_selected,
         draw_checkbox_controls, draw_cuboid_transform_inspector, draw_room_selector,
@@ -12,7 +12,7 @@ use crate::{
     game::{
         GameSystems,
         scene::{
-            RoomId,
+            RoomHandle,
             transition::{
                 PLAYER_START_TARGET, TransitionTrigger, TransitionTriggerTarget, TriggerTargetName,
                 UnresolvedTargetMarker,
@@ -37,8 +37,7 @@ pub(super) fn plugin(app: &mut App) {
         )
             .chain()
             .run_if(in_state(EditorMode::Trigger))
-            .in_set(GameSystems)
-            .in_set(PausableSystems),
+            .in_set(GameSystems::Update),
     );
 
     app.add_systems(
@@ -135,7 +134,7 @@ fn trigger_editor_ui(
     rooms_q: Query<
         (Entity, &Name, &GlobalTransform),
         (
-            With<RoomId>,
+            With<RoomHandle>,
             Without<TransitionTrigger>,
             Without<TransitionTriggerTarget>,
         ),

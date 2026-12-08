@@ -4,13 +4,13 @@ use bevy_rapier2d::dynamics::Velocity;
 use leafwing_input_manager::prelude::ActionState;
 
 use crate::{
-    AppSystems, MainCamera, PausableSystems,
+    AppSystems, MainCamera,
     dev_tools::scene_editor::{
         EditorAction, EditorMode, EditorState, NoclipState, closest_room_to_camera,
         cursor_world_pos, draw_checkbox_controls, draw_room_selector, draw_status_footer,
         world_to_parent_local,
     },
-    game::{GameSystems, ghost::Ghost, movement::MovementController, scene::RoomId},
+    game::{GameSystems, ghost::Ghost, movement::MovementController, scene::RoomHandle},
     screens::Screen,
 };
 
@@ -27,8 +27,7 @@ pub(super) fn plugin(app: &mut App) {
                 .chain()
                 .run_if(in_state(EditorMode::Ghost))
                 .in_set(AppSystems::Update)
-                .in_set(GameSystems)
-                .in_set(PausableSystems),
+                .in_set(GameSystems::Update),
         )
         .add_systems(
             EguiPrimaryContextPass,
@@ -75,7 +74,7 @@ fn pick_spawner_or_waypoint(
     window: Single<&Window, With<PrimaryWindow>>,
     camera_q: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
     ghosts_q: Query<(Entity, &Transform, &GlobalTransform, &Ghost, &ChildOf)>,
-    rooms_q: Query<&GlobalTransform, (With<RoomId>, Without<Ghost>)>,
+    rooms_q: Query<&GlobalTransform, (With<RoomHandle>, Without<Ghost>)>,
     mut contexts: EguiContexts,
 ) {
     if action.just_released(&EditorAction::SelectOrDrag) {
@@ -144,7 +143,7 @@ fn drag_spawner_or_waypoint(
     window: Single<&Window, With<PrimaryWindow>>,
     camera_q: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
     mut ghosts_q: Query<(&mut Transform, &mut Ghost, &ChildOf)>,
-    rooms_q: Query<&GlobalTransform, (With<RoomId>, Without<Ghost>)>,
+    rooms_q: Query<&GlobalTransform, (With<RoomHandle>, Without<Ghost>)>,
 ) {
     let (camera, camera_transform) = *camera_q;
     let Some(world_cursor) = cursor_world_pos(&window, camera, camera_transform) else {
@@ -229,7 +228,7 @@ fn draw_spawner_gizmos(
     state: Res<EditorState>,
     sp_state: Res<SpawnerEditorState>,
     ghosts_q: Query<(Entity, &GlobalTransform, &Ghost, &ChildOf)>,
-    rooms_q: Query<&GlobalTransform, (With<RoomId>, Without<Ghost>)>,
+    rooms_q: Query<&GlobalTransform, (With<RoomHandle>, Without<Ghost>)>,
     mut gizmos: Gizmos,
 ) {
     for (ghost_entity, ghost_gt, ghost, child_of) in &ghosts_q {
@@ -284,7 +283,7 @@ fn spawner_editor_ui(
     mut noclip: ResMut<NoclipState>,
     camera_q: Single<&GlobalTransform, With<MainCamera>>,
     mut ghosts_q: Query<(&mut Transform, &mut Ghost, &ChildOf)>,
-    rooms_q: Query<(Entity, &Name, &GlobalTransform), (With<RoomId>, Without<Ghost>)>,
+    rooms_q: Query<(Entity, &Name, &GlobalTransform), (With<RoomHandle>, Without<Ghost>)>,
     mut contexts: EguiContexts,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;

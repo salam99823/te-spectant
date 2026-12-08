@@ -3,7 +3,7 @@ use bevy_inspector_egui::bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui}
 use bevy_rapier2d::prelude::*;
 
 use crate::{
-    MainCamera, PausableSystems,
+    MainCamera,
     dev_tools::scene_editor::{
         EditorMode, EditorState, NoclipState, closest_room_to_camera, drag_selected,
         draw_checkbox_controls, draw_cuboid_transform_inspector, draw_selection_gizmo,
@@ -11,7 +11,7 @@ use crate::{
     },
     game::{
         GameSystems,
-        scene::{RoomId, Wall},
+        scene::{RoomHandle, Wall},
     },
     screens::Screen,
 };
@@ -27,8 +27,7 @@ pub(super) fn plugin(app: &mut App) {
         )
             .chain()
             .run_if(in_state(EditorMode::Wall))
-            .in_set(GameSystems)
-            .in_set(PausableSystems),
+            .in_set(GameSystems::Update),
     );
 
     app.add_systems(
@@ -43,7 +42,7 @@ fn wall_editor_ui(
     mut noclip: ResMut<NoclipState>,
     camera_q: Single<&GlobalTransform, With<MainCamera>>,
     mut walls_q: Query<(&mut Transform, &mut Collider, &ChildOf), With<Wall>>,
-    rooms_q: Query<(Entity, &Name, &GlobalTransform), (With<RoomId>, Without<Wall>)>,
+    rooms_q: Query<(Entity, &Name, &GlobalTransform), (With<RoomHandle>, Without<Wall>)>,
     mut contexts: EguiContexts,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
