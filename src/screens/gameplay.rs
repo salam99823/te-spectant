@@ -13,7 +13,7 @@ use crate::{
     game::{
         movement::reset_camera_position,
         player::SanityDepleted,
-        scene::{MansionHandle, spawn_root},
+        scene::{MansionAssets, MansionHandle, spawn_root},
     },
     menus::Menu,
     screens::Screen,
@@ -163,7 +163,7 @@ fn on_sanity_depleted(
 fn on_retry_gameplay(
     _: On<RetryGameplay>,
     mut commands: Commands,
-    asset_server: Res<AssetServer>,
+    mansion_assets: Res<MansionAssets>,
     mut next_gameplay_state: ResMut<NextState<GameplayState>>,
     root_q: Query<Entity, With<MansionHandle>>,
     mut camera_q: Query<&mut Transform, With<crate::MainCamera>>,
@@ -177,7 +177,7 @@ fn on_retry_gameplay(
         cam_tf.translation.y = 0.0;
     }
 
-    spawn_root(commands, asset_server);
+    spawn_root(commands, mansion_assets);
     next_gameplay_state.set(GameplayState::Spawning);
 }
 
