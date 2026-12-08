@@ -25,7 +25,7 @@ pub(super) fn save_rooms_to_ron(
     walls_q: Query<(&Transform, &Collider), With<Wall>>,
     triggers_q: Query<(&Name, &Transform, &Collider, &TriggerTargetName), With<TransitionTrigger>>,
     targets_q: Query<(&Name, &Transform), With<TransitionTriggerTarget>>,
-    ghosts_q: Query<(&Transform, &Ghost)>,
+    ghosts_q: Query<&Ghost>,
 ) {
     let pretty = ron::ser::PrettyConfig::new()
         .depth_limit(3)
@@ -76,8 +76,8 @@ pub(super) fn save_rooms_to_ron(
         config.ghost_spawners = children
             .iter()
             .filter_map(|child| ghosts_q.get(child).ok())
-            .map(|(transform, ghost)| GhostSpawnerConfig {
-                position: transform.translation.xy().round(),
+            .map(|ghost| GhostSpawnerConfig {
+                position: ghost.spawn_position.round(),
                 waypoints: ghost.waypoints.iter().map(|wp| wp.round()).collect(),
             })
             .collect();

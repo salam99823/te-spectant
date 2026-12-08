@@ -5,8 +5,6 @@ use bevy::{
 };
 use bevy_rapier2d::prelude::*;
 
-#[cfg(feature = "dev")]
-use crate::dev_tools::scene_editor::EditorMode;
 use crate::{
     AppSystems,
     asset_tracking::LoadResource,
@@ -17,6 +15,7 @@ use crate::{
         player::{GhostCaughtPlayer, Player},
         scene::{ROOM_CUSTOM_HALF_SIZE, RoomHandle},
     },
+    screens::Screen,
 };
 
 const GHOST_SPRITE_SIZE: u32 = 32;
@@ -28,15 +27,13 @@ const CATCH_COOLDOWN_SECS: f32 = 1.5;
 
 pub(super) fn plugin(app: &mut App) {
     app.load_resource::<GhostAssets>();
+    app.init_resource::<GhostAiPaused>();
     app.add_systems(
         Update,
         (
             tick_ghost_timers.in_set(AppSystems::TickTimers),
             (
-                #[cfg(feature = "dev")]
-                update_ghost_ai.run_if(not(in_state(EditorMode::Ghost))),
-                #[cfg(not(feature = "dev"))]
-                update_ghost_ai,
+                update_ghost_ai.run_if(|paused: Res<GhostAiPaused>| !paused.0),
                 update_ghost_facing,
                 animate_ghost_float,
                 check_ghost_player_catch,
@@ -47,6 +44,8 @@ pub(super) fn plugin(app: &mut App) {
             .in_set(GameSystems::Update),
     );
 }
+#[derive(Resource, Default)]
+pub struct GhostAiPaused(pub bool);
 
 #[derive(Resource, Asset, Clone, Reflect)]
 #[reflect(Resource)]
@@ -86,6 +85,7 @@ pub enum GhostBehavior {
     ActiveEvents::COLLISION_EVENTS,
     CollisionGroups::new(ENEMY, PLAYER),
     Collider::ball(24.0),
+    DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
 )]
 #[component(on_add = add_ghost_sprite)]
 pub struct Ghost {

@@ -10,7 +10,12 @@ use crate::{
         cursor_world_pos, draw_checkbox_controls, draw_room_selector, draw_status_footer,
         world_to_parent_local,
     },
-    game::{GameSystems, ghost::Ghost, movement::MovementController, scene::RoomHandle},
+    game::{
+        GameSystems,
+        ghost::{Ghost, GhostAiPaused},
+        movement::MovementController,
+        scene::RoomHandle,
+    },
     screens::Screen,
 };
 
@@ -37,10 +42,13 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(OnEnter(EditorMode::Ghost), reset_ghosts_to_spawn)
         .add_systems(
             OnExit(EditorMode::Ghost),
-            |mut sp_state: ResMut<SpawnerEditorState>| {
-                sp_state.selected_waypoint = None;
-                sp_state.dragging_waypoint = false;
-            },
+            (
+                |mut sp_state: ResMut<SpawnerEditorState>| {
+                    sp_state.selected_waypoint = None;
+                    sp_state.dragging_waypoint = false;
+                },
+                |mut ghost_ai_pause: ResMut<GhostAiPaused>| ghost_ai_pause.0 = false,
+            ),
         );
 }
 
@@ -58,7 +66,9 @@ fn reset_ghosts_to_spawn(
         &mut Velocity,
         &Ghost,
     )>,
+    mut ghost_ai_pause: ResMut<GhostAiPaused>,
 ) {
+    ghost_ai_pause.0 = true;
     for (mut transform, mut controller, mut velocity, ghost) in &mut ghosts_q {
         controller.intent = Vec2::ZERO;
         velocity.linear = Vec2::ZERO;
