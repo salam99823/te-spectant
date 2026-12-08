@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 use bevy_rapier2d::prelude::*;
 use leafwing_input_manager::prelude::ActionState;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     AppSystems,
@@ -21,6 +22,64 @@ pub(super) fn plugin(app: &mut App) {
             .in_set(GameSystems::Update),
     );
 }
+
+#[derive(Component, FromTemplate, Debug, Clone, PartialEq, Eq, Hash, Reflect)]
+#[reflect(Component)]
+pub struct Item;
+
+#[derive(
+    Component, Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Reflect, Default,
+)]
+#[reflect(Component)]
+pub enum ItemKind {
+    Lighter,
+    Cross,
+    #[default]
+    Chalk,
+    Candles,
+    Bible,
+}
+
+impl ItemKind {
+    pub const ALL: [Self; 5] = [
+        Self::Lighter,
+        Self::Cross,
+        Self::Chalk,
+        Self::Candles,
+        Self::Bible,
+    ];
+
+    pub fn atlas_index(self) -> usize {
+        match self {
+            Self::Lighter => 0,
+            Self::Cross => 1,
+            Self::Chalk => 2,
+            Self::Candles => 3,
+            Self::Bible => 4,
+        }
+    }
+
+    pub fn display_name(self) -> &'static str {
+        match self {
+            Self::Lighter => "Lighter",
+            Self::Cross => "Cross",
+            Self::Chalk => "Chalk",
+            Self::Candles => "Candles",
+            Self::Bible => "Bible",
+        }
+    }
+}
+
+#[derive(Component, Debug, Clone, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
+pub struct ItemImagePath(pub String);
+
+#[derive(
+    Component, FromTemplate, Debug, Clone, Copy, Deref, DerefMut, PartialEq, Eq, Hash, Reflect,
+)]
+#[reflect(Component)]
+#[relationship(relationship_target = Storage)]
+pub struct StoredIn(#[entities] pub Entity);
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Reflect)]
 #[reflect(Component)]
@@ -48,17 +107,6 @@ impl Storage {
         self.0.len() >= capacity.0
     }
 }
-
-#[derive(
-    Component, FromTemplate, Debug, Clone, Copy, Deref, DerefMut, PartialEq, Eq, Hash, Reflect,
-)]
-#[reflect(Component)]
-#[relationship(relationship_target = Storage)]
-pub struct StoredIn(#[entities] pub Entity);
-
-#[derive(Component, FromTemplate, Debug, Clone, Copy, PartialEq, Eq, Hash, Reflect)]
-#[reflect(Component)]
-pub struct Item;
 
 fn find_interactable_storage(
     rapier_context: ReadRapierContext,

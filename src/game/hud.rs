@@ -7,7 +7,8 @@ use crate::{
     game::{
         GameSystems,
         player::{Player, Sanity},
-        storage::{Item, Storage, StorageCapacity},
+        ritual::{RitualSpot, RitualStage},
+        storage::{Item, ItemKind, Storage, StorageCapacity},
     },
     screens::{Screen, gameplay::GameplayState},
     theme::prelude::*,
@@ -202,6 +203,11 @@ fn update_inventory_hud(
             if let Some(&item_entity) = storage.items().get(slot_idx)
                 && let Ok((name, sprite)) = items_q.get(item_entity)
             {
+                let image_node = if let Some(atlas) = sprite.texture_atlas.clone() {
+                    ImageNode::from_atlas_image(sprite.image.clone(), atlas)
+                } else {
+                    ImageNode::new(sprite.image.clone())
+                };
                 parent.spawn((
                     Name::new(format!("Inventory Slot {slot_idx}")),
                     Node {
@@ -220,7 +226,7 @@ fn update_inventory_hud(
                                 height: px(32),
                                 ..default()
                             },
-                            ImageNode::new(sprite.image.clone()),
+                            image_node
                         ),
                         (
                             Text::new(name.as_str()),
@@ -253,14 +259,17 @@ fn update_inventory_hud(
 
 fn update_interact_prompt(
     rapier_context: ReadRapierContext,
-    player_q: Query<Entity, With<Player>>,
+    stage: If<Res<State<RitualStage>>>,
+    player_q: Query<(Entity, &Storage), With<Player>>,
     storages_q: Query<(&Name, &Storage), Without<Player>>,
+    spot_q: Query<(), With<RitualSpot>>,
+    items_q: Query<&ItemKind, With<Item>>,
     mut prompt_q: Query<&mut Text, With<InteractPromptText>>,
 ) {
     let Ok(mut prompt) = prompt_q.single_mut() else {
         return;
     };
-    let Ok(player_entity) = player_q.single() else {
+    let Ok((player_entity, player_storage)) = player_q.single() else {
         prompt.0.clear();
         return;
     };
@@ -274,6 +283,23 @@ fn update_interact_prompt(
             continue;
         }
         let target = if e1 == player_entity { e2 } else { e1 };
+
+        if spot_q.contains(target) {
+            let current = *stage.get();
+            if let Some(needed) = current.required_item() {
+                let has_item = player_storage
+                    .items()
+                    .iter()
+                    .any(|&item_e| items_q.get(item_e).is_ok_and(|&k| k == needed));
+                prompt.0 = if has_item {
+                    format!("[E] {}", current.action_label())
+                } else {
+                    format!("Need {}", needed.display_name())
+                };
+            }
+            return;
+        }
+
         if let Ok((name, storage)) = storages_q.get(target) {
             prompt.0 = if storage.items().is_empty() {
                 format!("{name} (Empty)")

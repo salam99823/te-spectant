@@ -36,6 +36,8 @@ pub struct GhostSpawnerConfig {
 #[derive(Asset, Debug, Clone, TypePath, Serialize, Deserialize)]
 pub struct ItemConfig {
     pub name: String,
+    #[serde(default)]
+    pub kind: crate::game::storage::ItemKind,
     pub image_path: String,
     #[serde(skip)]
     #[dependency]
@@ -54,6 +56,12 @@ pub struct StorageConfig {
     pub items: Vec<ItemConfig>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RitualSpotConfig {
+    pub position: Vec2,
+    pub half_extents: Vec2,
+}
+
 #[derive(Asset, Debug, Clone, TypePath, Serialize, Deserialize)]
 pub struct RoomConfig {
     pub name: String,
@@ -70,6 +78,8 @@ pub struct RoomConfig {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[dependency]
     pub storages: Vec<StorageConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ritual_spot: Option<RitualSpotConfig>,
 }
 
 #[derive(Asset, Debug, Clone, TypePath, Serialize, Deserialize)]

@@ -18,7 +18,7 @@ use crate::{
                 UnresolvedTargetMarker,
             },
         },
-        storage::{Item, Storage, StorageCapacity, StoredIn},
+        storage::{Item, ItemImagePath, Storage, StorageCapacity, StoredIn},
     },
     screens::{Screen, gameplay::GameplayState},
 };
@@ -104,6 +104,7 @@ fn spawn_rooms(
     mut commands: Commands,
     mansion_assets: Res<Assets<MansionConfig>>,
     room_assets: Res<Assets<RoomConfig>>,
+    mut atlas_layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
     let Some((root_entity, mansion_handle)) = ready else {
         return;
@@ -117,7 +118,13 @@ fn spawn_rooms(
             let Some(config) = room_assets.get(room_handle) else {
                 continue;
             };
-            spawn_room(parent, room_handle.clone(), config, config.image.clone());
+            spawn_room(
+                parent,
+                room_handle.clone(),
+                config,
+                config.image.clone(),
+                &mut atlas_layouts,
+            );
         }
     });
 }
@@ -176,6 +183,7 @@ fn spawn_room(
     handle: Handle<RoomConfig>,
     config: &RoomConfig,
     image_handle: Handle<Image>,
+    atlas_layouts: &mut Assets<TextureAtlasLayout>,
 ) {
     let mut sprite = Sprite::from_image(image_handle);
     sprite.custom_size = Some(Vec2::splat(ROOM_CUSTOM_SIZE as f32));
@@ -191,7 +199,14 @@ fn spawn_room(
             spawn_triggers(room, &config.triggers);
             spawn_trigger_targets(room, &config.trigger_targets);
             spawn_ghost_spawners(room, &config.ghost_spawners);
-            spawn_storages(room, &config.storages);
+            spawn_storages(room, &config.storages, atlas_layouts);
+            if let Some(spot) = &config.ritual_spot {
+                room.spawn((
+                    crate::game::ritual::RitualSpot,
+                    Transform::from_translation(spot.position.extend(0.5)),
+                    Collider::cuboid(spot.half_extents.x, spot.half_extents.y),
+                ));
+            }
         });
 }
 
@@ -238,7 +253,11 @@ fn spawn_ghost_spawners(parent: &mut ChildSpawnerCommands, spawners: &[GhostSpaw
     }
 }
 
-fn spawn_storages(parent: &mut ChildSpawnerCommands, storages: &[StorageConfig]) {
+fn spawn_storages(
+    parent: &mut ChildSpawnerCommands,
+    storages: &[StorageConfig],
+    atlas_layouts: &mut Assets<TextureAtlasLayout>,
+) {
     for storage_config in storages {
         let spawn_pos = storage_config.position.extend(0.0);
         parent
@@ -254,9 +273,20 @@ fn spawn_storages(parent: &mut ChildSpawnerCommands, storages: &[StorageConfig])
             ))
             .with_related_entities(|storage: &mut RelatedSpawnerCommands<StoredIn>| {
                 for item in &storage_config.items {
+                    let layout = TextureAtlasLayout::from_grid(UVec2::splat(32), 5, 1, None, None);
+                    let layout_handle = atlas_layouts.add(layout);
+                    let sprite = Sprite::from_atlas_image(
+                        item.image.clone(),
+                        TextureAtlas {
+                            layout: layout_handle,
+                            index: item.kind.atlas_index(),
+                        },
+                    );
                     storage.spawn((
                         Name::new(item.name.clone()),
-                        Sprite::from_image(item.image.clone()),
+                        item.kind,
+                        ItemImagePath(item.image_path.clone()),
+                        sprite,
                         Visibility::Hidden,
                         Item,
                         DespawnOnExit(Screen::Gameplay),

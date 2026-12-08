@@ -118,6 +118,7 @@ pub enum GameplayState {
     Spawning,
     Playing,
     GameOver,
+    Victory,
 }
 #[derive(SubStates, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[source(GameplayState = GameplayState::Playing)]

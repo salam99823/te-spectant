@@ -7,6 +7,7 @@ mod game_over;
 mod main;
 mod pause;
 mod settings;
+mod victory;
 
 pub(super) fn plugin(app: &mut App) {
     app.init_state::<Menu>();
@@ -17,6 +18,7 @@ pub(super) fn plugin(app: &mut App) {
         main::plugin,
         pause::plugin,
         settings::plugin,
+        victory::plugin,
     ));
 }
 

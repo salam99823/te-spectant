@@ -104,7 +104,7 @@ impl FromWorld for PlayerAssets {
     MovementController,
     Sanity,
     Storage,
-    StorageCapacity(4),
+    StorageCapacity(5),
     RigidBody::Dynamic,
     CollisionGroups::new(PLAYER, PLAYER_COLLISION_FILTERS),
     Collider::capsule_y(12.0, 36.0),

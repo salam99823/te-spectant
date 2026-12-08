@@ -8,6 +8,7 @@ pub mod ghost;
 pub mod hud;
 pub mod movement;
 pub mod player;
+pub mod ritual;
 pub mod scene;
 pub mod storage;
 
@@ -22,5 +23,6 @@ pub(super) fn plugin(app: &mut App) {
         ghost::plugin,
         hud::plugin,
         storage::plugin,
+        ritual::plugin,
     ));
 }
