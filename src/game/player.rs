@@ -16,6 +16,7 @@ use crate::{
         collision_groups::{ENEMY, PLAYER, TRIGGER, WALL},
         movement::{CameraFollowTarget, MovementController},
     },
+    screens::Screen,
 };
 
 pub const PLAYER_SPRITE_SIZE: u32 = 32;
@@ -104,6 +105,7 @@ impl FromWorld for PlayerAssets {
     RigidBody::Dynamic,
     CollisionGroups::new(PLAYER, WALL | ENEMY | TRIGGER),
     Collider::capsule_y(12.0, 36.0),
+    DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
 )]
 #[component(on_add = add_sprite)]
 #[component(immutable)]

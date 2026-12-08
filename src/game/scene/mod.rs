@@ -65,7 +65,11 @@ pub struct CurrentMansionLoad {
 }
 
 #[derive(Component, Deref, DerefMut, Debug, Clone, Default)]
-#[require(Transform, Visibility)]
+#[require(
+    Transform,
+    Visibility,
+    DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
+)]
 #[component(immutable)]
 pub struct RoomHandle(pub Handle<RoomConfig>);
 
@@ -76,7 +80,8 @@ pub struct RoomHandle(pub Handle<RoomConfig>);
     Transform,
     Visibility,
     CollisionGroups::new(WALL, PLAYER),
-    SolverGroups::new(WALL, PLAYER)
+    SolverGroups::new(WALL, PLAYER),
+    DespawnOnExit<Screen> = DespawnOnExit(Screen::Gameplay)
 )]
 #[component(immutable)]
 pub struct Wall;
