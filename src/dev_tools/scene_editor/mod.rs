@@ -11,6 +11,7 @@ use crate::{
 mod ghost_editor;
 mod manipulation;
 mod persistence;
+mod storage_editor;
 mod trigger_editor;
 mod ui_widgets;
 mod wall_editor;
@@ -34,6 +35,7 @@ pub(super) fn plugin(app: &mut App) {
             trigger_editor::plugin,
             wall_editor::plugin,
             ghost_editor::plugin,
+            storage_editor::plugin,
         ))
         .add_systems(Startup, |mut commands: Commands| {
             commands.spawn(EditorAction::input_map());
@@ -47,6 +49,8 @@ pub(super) fn plugin(app: &mut App) {
                     .run_if(action_just_pressed(EditorAction::SwitchTriggerEditor)),
                 toggle_mode(EditorMode::Ghost)
                     .run_if(action_just_pressed(EditorAction::SwitchGhostEditor)),
+                toggle_mode(EditorMode::Storage)
+                    .run_if(action_just_pressed(EditorAction::SwitchStorageEditor)),
                 toggle_noclip.run_if(action_just_pressed(EditorAction::ToggleNoclip)),
                 apply_noclip.run_if(
                     resource_changed::<NoclipState>.or_else(any_match_filter::<Added<Player>>),
@@ -64,6 +68,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(OnExit(EditorMode::Wall), reset_state)
         .add_systems(OnExit(EditorMode::Trigger), reset_state)
         .add_systems(OnExit(EditorMode::Ghost), reset_state)
+        .add_systems(OnExit(EditorMode::Storage), reset_state)
         .add_systems(
             OnEnter(Screen::Gameplay),
             |mut action: Single<&mut ActionState<EditorAction>>| {
@@ -132,6 +137,7 @@ pub enum EditorMode {
     Wall,
     Trigger,
     Ghost,
+    Storage,
 }
 
 #[derive(Actionlike, Debug, Clone, Copy, PartialEq, Eq, Hash, Reflect)]
@@ -139,6 +145,7 @@ pub enum EditorAction {
     SwitchWallEditor,
     SwitchTriggerEditor,
     SwitchGhostEditor,
+    SwitchStorageEditor,
 
     SelectOrDrag,
     NudgeUp,
@@ -160,6 +167,7 @@ impl EditorAction {
             .with(Self::SwitchTriggerEditor, KeyCode::F3)
             .with(Self::SwitchGhostEditor, KeyCode::F4)
             .with(Self::ToggleNoclip, KeyCode::F5)
+            .with(Self::SwitchStorageEditor, KeyCode::F6)
             .with(Self::SelectOrDrag, MouseButton::Left)
             .with(Self::NudgeUp, KeyCode::ArrowUp)
             .with(Self::NudgeDown, KeyCode::ArrowDown)

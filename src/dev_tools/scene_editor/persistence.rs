@@ -4,16 +4,19 @@ use bevy::prelude::*;
 use bevy_rapier2d::prelude::*;
 
 use crate::{
-    dev_tools::scene_editor::{EditorState, EditorStatus},
+    dev_tools::scene_editor::{EditorState, EditorStatus, storage_editor::RoomStorageSelectable},
     game::{
         ghost::Ghost,
+        ritual::RitualSpot,
         scene::{
             RoomHandle, Wall,
             deserialization::{
-                GhostSpawnerConfig, RoomConfig, TriggerConfig, TriggerTargetConfig, WallConfig,
+                GhostSpawnerConfig, ItemConfig, RitualSpotConfig, RoomConfig, StorageConfig,
+                TriggerConfig, TriggerTargetConfig, WallConfig,
             },
             transition::{TransitionTrigger, TransitionTriggerTarget, TriggerTargetName},
         },
+        storage::{Item, ItemImagePath, ItemKind, Storage},
     },
 };
 
@@ -26,6 +29,9 @@ pub(super) fn save_rooms_to_ron(
     triggers_q: Query<(&Name, &Transform, &Collider, &TriggerTargetName), With<TransitionTrigger>>,
     targets_q: Query<(&Name, &Transform), With<TransitionTriggerTarget>>,
     ghosts_q: Query<&Ghost>,
+    storages_q: Query<(&Name, &Transform, &Collider, &Storage), With<RoomStorageSelectable>>,
+    ritual_spots_q: Query<(&Transform, &Collider), With<RitualSpot>>,
+    items_q: Query<(&Name, &ItemImagePath, &ItemKind), With<Item>>,
 ) {
     let pretty = ron::ser::PrettyConfig::new()
         .depth_limit(3)
@@ -81,6 +87,42 @@ pub(super) fn save_rooms_to_ron(
                 waypoints: ghost.waypoints.iter().map(|wp| wp.round()).collect(),
             })
             .collect();
+        config.storages = children
+            .iter()
+            .filter_map(|child| storages_q.get(child).ok())
+            .map(|(name, transform, collider, storage)| {
+                let half =
+                    collider.as_cuboid().map(|c| c.half_extents()).unwrap_or(Vec2::splat(24.0));
+                let items = storage
+                    .items()
+                    .iter()
+                    .filter_map(|&item_entity| items_q.get(item_entity).ok())
+                    .map(|(item_name, image_path, item_kind)| ItemConfig {
+                        name: item_name.as_str().to_string(),
+                        image_path: image_path.0.clone(),
+                        kind: *item_kind,
+                        image: Handle::default(),
+                        texture_layout: None,
+                    })
+                    .collect();
+                StorageConfig {
+                    name: name.as_str().to_string(),
+                    position: transform.translation.xy().round(),
+                    half_extents: half.round(),
+                    items,
+                }
+            })
+            .collect();
+        config.ritual_spot = children.iter().find_map(|child| ritual_spots_q.get(child).ok()).map(
+            |(transform, collider)| {
+                let half =
+                    collider.as_cuboid().map(|c| c.half_extents()).unwrap_or(Vec2::splat(48.0));
+                RitualSpotConfig {
+                    position: transform.translation.xy().round(),
+                    half_extents: half.round(),
+                }
+            },
+        );
         let Ok(serialized) = ron::ser::to_string_pretty(config.into_inner(), pretty.clone()) else {
             continue;
         };
